@@ -26,12 +26,14 @@ jobs:
       matrix:
         include:
           - os: macos-15
+            warp_runner: warp-macos-15-arm64-6x
             target: aarch64-apple-darwin
             timeout: 30
           - os: ubuntu-24.04
+            warp_runner: warp-ubuntu-2404-x64-4x-xfast
             target: x86_64-unknown-linux-gnu
             timeout: 45
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ github.event_name == 'pull_request' && matrix.os || matrix.warp_runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,12 +81,16 @@ jobs:
   installer:
     if: github.event_name == 'workflow_dispatch' && inputs.installer_version != ''
     name: Installer ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.warp_runner }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04]
+        include:
+          - os: macos-15
+            warp_runner: warp-macos-15-arm64-6x
+          - os: ubuntu-24.04
+            warp_runner: warp-ubuntu-2404-x64-4x-xfast
     steps:
       - name: Check the published installer in a temporary directory
         env:

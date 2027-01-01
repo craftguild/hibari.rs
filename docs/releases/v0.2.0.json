@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "group": "hibari",
+  "config_hash": "74a5c1512839745365bb6448fa517e0d965374bbc98edf72b585872886bf24cb",
+  "head": "9d4e9e4ce5a57d439540542c4bbf975c38d6a034",
+  "base": "v0.1.0",
+  "current": "0.1.0",
+  "next": "0.2.0",
+  "tag": "v0.2.0",
+  "bump": "minor",
+  "mode": "normal",
+  "prepared": false,
+  "receipt_path": "docs/releases/v0.2.0.json",
+  "notes": "# v0.2.0\n\nGroup: `hibari`\n\nCompare: `v0.1.0` → `9d4e9e4ce5a57d439540542c4bbf975c38d6a034`\n\n## Changes\n\n- feat!: support IPv4 and IPv6 service bindings (1840dba21f1dcdb46d28159dc456616d64e8fa47)\n- fix: simplify Linux route sender validation (9d4e9e4ce5a57d439540542c4bbf975c38d6a034)\n\n## Breaking changes\n\n- Move listener settings into the dlna and ui tables. Both services default to loopback, and LAN access requires explicit bind addresses. (1840dba21f1dcdb46d28159dc456616d64e8fa47)\n",
+  "changes": [
+    {
+      "path": "Cargo.toml",
+      "before": "d145b7edadf93d31a4b463b44740857bc7cfa82dfab2adfa8bcd0b3e935694dd",
+      "after": "8fbd230a90b1deae501701c9934b490df575dddd6c5c13fc0ab76850c2d09a71"
+    },
+    {
+      "path": "Cargo.lock",
+      "before": "4f4126a41d52fc67d0ba331e65260c4d6b2127438945385933c599329873f0a8",
+      "after": "71a8eeba6940b744e6bc015d4c5b9aa153bda07fafd92242c14bb8822eaea3aa"
+    },
+    {
+      "path": "package.json",
+      "before": "17f0fdddc3d996d46660252266cb73ad4aacce59b4de114d78bd6a4a1cf9d68e",
+      "after": "cf70e851e2d0842c433fda639eb75a717c2ff2fba884ef786e237d3cb0c87de1"
+    },
+    {
+      "path": "package-lock.json",
+      "before": "e428a7cc71ad90180bbf5680f03c89d3b7d1cdb7683e721b150c2bfad6466cbe",
+      "after": "0cdc34668a9864371e390cfd58af584b50c06e8533c3072a8af50a64f546375f"
+    },
+    {
+      "path": "docs/releases/v0.2.0.md",
+      "before": null,
+      "after": "168f5676b54c823530b1fe0b37e982d1a709c0b62087f87968d243960ab9e749"
+    }
+  ]
+}

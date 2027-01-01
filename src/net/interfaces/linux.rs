@@ -164,7 +164,7 @@ fn dump(
             let datagram = socket::recvmsg::<NetlinkAddr>(fd, &mut iov, None, MsgFlags::empty())?;
             (datagram.bytes, datagram.flags, datagram.address)
         };
-        if !sender.is_some_and(|addr| addr.pid() == 0) {
+        if sender.is_none_or(|addr| addr.pid() != 0) {
             continue;
         }
         if flags.contains(MsgFlags::MSG_TRUNC) || len != size {

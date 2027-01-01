@@ -15,6 +15,7 @@ pub trait SchemaTypes: ::std::marker::Send + ::std::marker::Sync + 'static {
     type Prefix: ::std::marker::Send + ::std::marker::Sync + 'static;
     type Updates: ::std::marker::Send + ::std::marker::Sync + 'static;
     type Status: ::std::marker::Send + ::std::marker::Sync + 'static;
+    type DlnaEndpoint: ::std::marker::Send + ::std::marker::Sync + 'static;
     type Source: ::std::marker::Send + ::std::marker::Sync + 'static;
     type Session: ::std::marker::Send + ::std::marker::Sync + 'static;
     type Peer: ::std::marker::Send + ::std::marker::Sync + 'static;

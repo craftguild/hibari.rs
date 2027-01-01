@@ -3,6 +3,8 @@ mod common;
 mod directory;
 #[path = "common/logging.rs"]
 mod logging;
+#[path = "common/network.rs"]
+mod network;
 #[path = "common/queue.rs"]
 mod queue;
 #[path = "common/server.rs"]
@@ -189,10 +191,34 @@ async fn covers_are_versioned_and_private_to_the_browser() {
 
 #[tokio::test]
 async fn subscribes_to_catalog_updates_and_rejects_unrelated_callbacks() {
-    let server = Server::start(Path::new(env!("CARGO_BIN_EXE_hibari"))).await;
-    let client = reqwest::Client::new();
+    check_event_subscription(
+        r#"dlna.bind = ["127.0.0.1"]"#,
+        "127.0.0.1:0",
+        "<http://192.0.2.30/notify>",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn subscribes_to_ipv6_catalog_updates_and_rejects_unrelated_callbacks() {
+    check_event_subscription(
+        r#"dlna.bind = ["::1"]"#,
+        "[::1]:0",
+        "<http://[2001:db8::30]/notify>",
+    )
+    .await;
+}
+
+async fn check_event_subscription(network: &str, listener: &str, unrelated: &str) {
+    let server =
+        Server::start_with_network(Path::new(env!("CARGO_BIN_EXE_hibari")), network, |_| {
+            String::new()
+        })
+        .await;
+    server.wait_for(1).await;
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let endpoint = format!("{}/event/ContentDirectory", server.dlna);
-    let listen = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let listen = tokio::net::TcpListener::bind(listener).await.unwrap();
     let callback = format!("<http://{}/notify>", listen.local_addr().unwrap());
     let (tx, mut rx) = tokio::sync::mpsc::channel(4);
     let receiver = axum::Router::new().route(
@@ -218,13 +244,7 @@ async fn subscribes_to_catalog_updates_and_rejects_unrelated_callbacks() {
             .header("CALLBACK", url)
             .send()
     };
-    assert_eq!(
-        subscribe("<http://192.0.2.30/notify>")
-            .await
-            .unwrap()
-            .status(),
-        412
-    );
+    assert_eq!(subscribe(unrelated).await.unwrap().status(), 412);
     let response = subscribe(&callback)
         .await
         .unwrap()
@@ -272,12 +292,26 @@ async fn browse_sorted(
     count: usize,
     sort: &str,
 ) -> String {
+    browse_at(&server.dlna, id, flag, start, count, sort).await
+}
+
+async fn browse_at(
+    base: &str,
+    id: &str,
+    flag: &str,
+    start: usize,
+    count: usize,
+    sort: &str,
+) -> String {
     let action = "urn:schemas-upnp-org:service:ContentDirectory:1";
     let body = format!(
         r#"<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:Browse xmlns:u="{action}"><ObjectID>{id}</ObjectID><BrowseFlag>{flag}</BrowseFlag><Filter>*</Filter><StartingIndex>{start}</StartingIndex><RequestedCount>{count}</RequestedCount><SortCriteria>{sort}</SortCriteria></u:Browse></s:Body></s:Envelope>"#
     );
-    let text = reqwest::Client::new()
-        .post(format!("{}/control/ContentDirectory", server.dlna))
+    let text = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .unwrap()
+        .post(format!("{base}/control/ContentDirectory"))
         .body(body)
         .send()
         .await
@@ -300,7 +334,7 @@ async fn browse_sorted(
 #[tokio::test]
 async fn dlna_name_round_trips_in_the_device_and_root_descriptions() {
     let name = "リビング & <Music> \"A\" 'B'";
-    let settings = format!("dlna_name = {}", toml::Value::String(name.into()));
+    let settings = format!("dlna.name = {}", toml::Value::String(name.into()));
     let server =
         Server::start_with_config(Path::new(env!("CARGO_BIN_EXE_hibari")), &settings).await;
     let device = reqwest::get(format!("{}/device.xml", server.dlna))

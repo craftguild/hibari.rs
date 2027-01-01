@@ -119,22 +119,29 @@ async fn hierarchy_uses_immediate_children_and_does_not_convert_during_browse() 
     assert_eq!(traffic["traffic"]["read"], "0");
     assert_eq!(traffic["traffic"]["delivered"], "0");
     let status = server
-        .graphql("{ status { device playlist } }", serde_json::json!({}))
+        .graphql(
+            "{ status { dlnaEndpoints { device playlist } } }",
+            serde_json::json!({}),
+        )
         .await;
     assert_eq!(
-        status["status"]["device"],
+        status["status"]["dlnaEndpoints"][0]["device"],
         format!("{}/device.xml", server.dlna)
     );
     assert_eq!(
-        status["status"]["playlist"],
+        status["status"]["dlnaEndpoints"][0]["playlist"],
         format!("{}/library.m3u", server.dlna)
     );
-    let description = reqwest::get(status["status"]["device"].as_str().unwrap())
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let description = reqwest::get(
+        status["status"]["dlnaEndpoints"][0]["device"]
+            .as_str()
+            .unwrap(),
+    )
+    .await
+    .unwrap()
+    .text()
+    .await
+    .unwrap();
     assert!(description.contains(&format!("<URLBase>{}/</URLBase>", server.dlna)));
     let response = reqwest::get(url).await.unwrap().error_for_status().unwrap();
     assert_eq!(response.headers()["content-type"], "audio/mpeg");

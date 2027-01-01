@@ -47,6 +47,14 @@ impl Server {
     }
 
     pub async fn start_with_setup(binary: &Path, setup: impl FnOnce(&Path) -> String) -> Self {
+        Self::start_with_network(binary, r#"dlna.bind = ["127.0.0.1"]"#, setup).await
+    }
+
+    pub async fn start_with_network(
+        binary: &Path,
+        network: &str,
+        setup: impl FnOnce(&Path) -> String,
+    ) -> Self {
         let root = tempfile::tempdir().unwrap();
         let music = root.path().join("Music");
         let config = root.path().join(".config/hibari");
@@ -65,7 +73,7 @@ impl Server {
         fs::write(
             config.join("config.toml"),
             format!(
-                "bind='127.0.0.1'\ndlna_port=0\nui_port=0\ndiscovery=false\nbuffer_mib=1\n{settings}\n"
+                "{network}\ndlna.port=0\nui.port=0\ndlna.discovery=false\nbuffer_mib=1\n{settings}\n"
             ),
         )
         .unwrap();
@@ -114,7 +122,10 @@ impl Server {
     }
 
     pub async fn graphql(&self, query: &str, variables: Value) -> Value {
-        let response = reqwest::Client::new()
+        let response = reqwest::Client::builder()
+            .no_proxy()
+            .build()
+            .unwrap()
             .post(format!("{}/graphql", self.ui))
             .json(&json!({"query":query, "variables":variables}))
             .send()

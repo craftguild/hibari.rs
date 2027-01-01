@@ -1,4 +1,4 @@
-use crate::{catalog::scan, codec, playback, server::App};
+use crate::{catalog::scan, codec, net::peer_address, playback, server::App};
 use axum::{
     Extension,
     body::Body,
@@ -17,6 +17,8 @@ use uuid::Uuid;
 
 pub(crate) mod access;
 mod range;
+#[cfg(test)]
+mod tests;
 
 #[derive(Default, Clone)]
 pub struct Peers {
@@ -85,8 +87,8 @@ impl Peers {
         self.changes.mark();
     }
 
-    pub fn discovered(&self, key: String, name: String, address: String, expires: Duration) {
-        self.record(key, name, address, "renderer", expires, false);
+    pub fn discovered(&self, key: String, name: String, address: SocketAddr, expires: Duration) {
+        self.record(key, name, peer_address(address), "renderer", expires, false);
     }
 
     pub fn remove(&self, key: &str) {
@@ -103,7 +105,7 @@ impl Peers {
             .chars()
             .take(150)
             .collect::<String>();
-        let address = addr.ip().to_string();
+        let address = peer_address(addr);
         let key = format!("{address}/{name}");
         self.record(
             key.clone(),
@@ -196,10 +198,11 @@ pub async fn dlna_media(
     State(app): State<App>,
     Extension(request): Extension<access::RequestId>,
     Path(resource): Path<Resource>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    ConnectInfo(connection): ConnectInfo<crate::net::TcpConnection>,
     method: Method,
     headers: HeaderMap,
 ) -> Response {
+    let addr = connection.peer;
     media(
         &app,
         resource,

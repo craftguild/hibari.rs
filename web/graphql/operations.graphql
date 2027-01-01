@@ -32,7 +32,8 @@ query Artists($page: Int!) {
 
 query Status {
   status {
-    device playlist revision defaultProfile count bytes
+    revision defaultProfile count bytes
+    dlnaEndpoints { interface address device playlist }
     sources { root state count }
     sessions { session title state buffered limit prepared index count firstMs skipMs stalls stallMs }
     peers { name address role active }

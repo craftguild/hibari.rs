@@ -126,14 +126,20 @@ fields!(UpdatesResolver, (i64, u64), updates, {
 fields!(StatusResolver, Status, status, {
     revision: String => status.revision.to_string(),
     default_profile: String => status.default_profile.clone(),
-    device: Option<String> => status.device.clone(),
-    playlist: Option<String> => status.playlist.clone(),
+    dlna_endpoints: Vec<crate::dlna::addresses::Endpoint> => status.dlna_endpoints.clone(),
     count: i32 => count(status.count)?,
     bytes: String => status.bytes.to_string(),
     sources: Vec<Scan> => status.sources.clone(),
     sessions: Vec<Summary> => status.sessions.clone(),
     peers: Vec<Peer> => status.peers.clone(),
     traffic: Totals => status.traffic.clone(),
+});
+
+fields!(DlnaEndpointResolver, crate::dlna::addresses::Endpoint, endpoint, {
+    interface: String => endpoint.interface.clone(),
+    address: String => endpoint.address.clone(),
+    device: Option<String> => endpoint.device.clone(),
+    playlist: Option<String> => endpoint.playlist.clone(),
 });
 
 fields!(SourceResolver, Scan, source, {

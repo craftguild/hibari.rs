@@ -1,4 +1,8 @@
-use crate::{config::Profile, server::App};
+use crate::{
+    config::Profile,
+    net::{self, TcpConnection},
+    server::App,
+};
 use axum::{
     Extension, Router,
     body::Bytes,
@@ -7,12 +11,13 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use std::net::SocketAddr;
 
+pub(crate) mod addresses;
 mod description;
 mod directory;
 pub mod discovery;
 pub mod events;
+mod peer_url;
 
 const DIRECTORY: &str = "urn:schemas-upnp-org:service:ContentDirectory:1";
 const CONNECTION: &str = "urn:schemas-upnp-org:service:ConnectionManager:1";
@@ -29,11 +34,11 @@ pub fn routes() -> Router<App> {
 
 pub async fn playlist(
     State(app): State<App>,
-    client: Option<Extension<ConnectInfo<SocketAddr>>>,
+    client: Option<Extension<ConnectInfo<TcpConnection>>>,
     headers: HeaderMap,
 ) -> Response {
-    if let Some(Extension(ConnectInfo(addr))) = client {
-        app.peers.client(addr, &headers, false);
+    if let Some(Extension(ConnectInfo(connection))) = client {
+        app.peers.client(connection.peer, &headers, false);
     }
     (
         [
@@ -76,13 +81,13 @@ pub fn features(profile: Profile, seekable: bool) -> String {
 
 async fn device(
     State(app): State<App>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    ConnectInfo(connection): ConnectInfo<TcpConnection>,
     headers: HeaderMap,
 ) -> Response {
-    let Some(base) = app.base() else {
+    let Some(base) = connection.local.map(net::base) else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    app.peers.client(addr, &headers, false);
+    app.peers.client(connection.peer, &headers, false);
     let services = [("ContentDirectory", DIRECTORY), ("ConnectionManager", CONNECTION)].map(|(name,service)| format!(
         "<service><serviceType>{service}</serviceType><serviceId>urn:upnp-org:serviceId:{name}</serviceId><SCPDURL>/scpd/{name}</SCPDURL><controlURL>/control/{name}</controlURL><eventSubURL>/event/{name}</eventSubURL></service>"
     )).join("");
@@ -94,7 +99,7 @@ async fn device(
 <manufacturer>CraftGuild</manufacturer><modelName>hibari.rs</modelName><modelNumber>{}</modelNumber>
 <UDN>uuid:{}</UDN><dlna:X_DLNADOC>DMS-1.50</dlna:X_DLNADOC><serviceList>{services}</serviceList></device></root>"#,
         base,
-        escaped(&app.config.dlna_name),
+        escaped(&app.config.dlna.name),
         env!("CARGO_PKG_VERSION"),
         app.catalog.uuid
     ))
@@ -119,11 +124,11 @@ fn fault(code: u16) -> Response {
 async fn control(
     State(app): State<App>,
     Path(service): Path<String>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    ConnectInfo(connection): ConnectInfo<TcpConnection>,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    app.peers.client(addr, &headers, false);
+    app.peers.client(connection.peer, &headers, false);
     let kind = match service.as_str() {
         "ContentDirectory" => DIRECTORY,
         "ConnectionManager" => CONNECTION,
@@ -159,7 +164,7 @@ async fn control(
         (DIRECTORY, "GetSortCapabilities") => "<SortCaps>dc:title</SortCaps>".into(),
         (DIRECTORY, "GetSystemUpdateID") => format!("<Id>{}</Id>", library.revision as u32),
         (DIRECTORY, "Browse") => {
-            let Some(base) = app.base() else {
+            let Some(base) = connection.local.map(net::base) else {
                 return StatusCode::SERVICE_UNAVAILABLE.into_response();
             };
             match directory::browse(&app, &library, &base, arg) {

@@ -50,7 +50,7 @@ where
             + 'static,
     {
         ResolverStage {
-            groups: ::std::vec::Vec::with_capacity(19),
+            groups: ::std::vec::Vec::with_capacity(20),
             subscription: ::std::option::Option::None,
             marker: ::std::marker::PhantomData,
             mapper: ::std::sync::Arc::new(mapper),
@@ -58,7 +58,7 @@ where
     }
 }
 
-impl<C, T, E> ResolverStage<C, T, E, 19>
+impl<C, T, E> ResolverStage<C, T, E, 20>
 where
     C: ::std::marker::Send + ::std::marker::Sync + 'static,
     T: super::SchemaTypes,
@@ -475,17 +475,21 @@ where
     T: super::SchemaTypes,
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
-    /// Add the `Source` object resolver in source order.
-    pub fn with_source<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 16>
+    /// Add the `DlnaEndpoint` object resolver in source order.
+    pub fn with_dlna_endpoint<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 16>
     where
-        R: super::SourceResolver<C, T, E>,
+        R: super::DlnaEndpointResolver<C, T, E>,
     {
-        self.groups.push(::std::sync::Arc::new(
-            super::SourceAdapter::<C, T, R, E>::new(
+        self.groups
+            .push(::std::sync::Arc::new(super::DlnaEndpointAdapter::<
+                C,
+                T,
+                R,
+                E,
+            >::new(
                 resolver,
                 ::std::sync::Arc::clone(&self.mapper),
-            ),
-        ));
+            )));
         super::ResolverStage {
             groups: self.groups,
             subscription: self.subscription,
@@ -501,13 +505,13 @@ where
     T: super::SchemaTypes,
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
-    /// Add the `Session` object resolver in source order.
-    pub fn with_session<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 17>
+    /// Add the `Source` object resolver in source order.
+    pub fn with_source<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 17>
     where
-        R: super::SessionResolver<C, T, E>,
+        R: super::SourceResolver<C, T, E>,
     {
         self.groups.push(::std::sync::Arc::new(
-            super::SessionAdapter::<C, T, R, E>::new(
+            super::SourceAdapter::<C, T, R, E>::new(
                 resolver,
                 ::std::sync::Arc::clone(&self.mapper),
             ),
@@ -527,13 +531,16 @@ where
     T: super::SchemaTypes,
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
-    /// Add the `Peer` object resolver in source order.
-    pub fn with_peer<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 18>
+    /// Add the `Session` object resolver in source order.
+    pub fn with_session<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 18>
     where
-        R: super::PeerResolver<C, T, E>,
+        R: super::SessionResolver<C, T, E>,
     {
         self.groups.push(::std::sync::Arc::new(
-            super::PeerAdapter::<C, T, R, E>::new(resolver, ::std::sync::Arc::clone(&self.mapper)),
+            super::SessionAdapter::<C, T, R, E>::new(
+                resolver,
+                ::std::sync::Arc::clone(&self.mapper),
+            ),
         ));
         super::ResolverStage {
             groups: self.groups,
@@ -550,8 +557,31 @@ where
     T: super::SchemaTypes,
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
+    /// Add the `Peer` object resolver in source order.
+    pub fn with_peer<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 19>
+    where
+        R: super::PeerResolver<C, T, E>,
+    {
+        self.groups.push(::std::sync::Arc::new(
+            super::PeerAdapter::<C, T, R, E>::new(resolver, ::std::sync::Arc::clone(&self.mapper)),
+        ));
+        super::ResolverStage {
+            groups: self.groups,
+            subscription: self.subscription,
+            mapper: self.mapper,
+            marker: ::std::marker::PhantomData,
+        }
+    }
+}
+
+impl<C, T, E> super::ResolverStage<C, T, E, 19>
+where
+    C: ::std::marker::Send + ::std::marker::Sync + 'static,
+    T: super::SchemaTypes,
+    E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
+{
     /// Add the `Traffic` object resolver in source order.
-    pub fn with_traffic<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 19>
+    pub fn with_traffic<R>(mut self, resolver: R) -> super::ResolverStage<C, T, E, 20>
     where
         R: super::TrafficResolver<C, T, E>,
     {

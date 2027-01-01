@@ -1,8 +1,8 @@
+use crate::net;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    net::Ipv4Addr,
     os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
     path::PathBuf,
 };
@@ -29,17 +29,51 @@ impl Profile {
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub directories: Vec<PathBuf>,
-    pub bind: Ipv4Addr,
-    pub advertise: Option<Ipv4Addr>,
-    pub dlna_name: String,
-    pub dlna_port: u16,
-    pub ui_port: u16,
-    pub discovery: bool,
     pub scan_seconds: u64,
     pub audio: Profile,
     pub buffer_mib: usize,
+    pub dlna: DlnaConfig,
+    pub ui: UiConfig,
     #[serde(skip)]
     pub home: PathBuf,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct DlnaConfig {
+    pub name: String,
+    pub bind: Option<Vec<String>>,
+    pub interfaces: Option<Vec<String>>,
+    pub port: u16,
+    pub discovery: bool,
+}
+
+impl Default for DlnaConfig {
+    fn default() -> Self {
+        Self {
+            name: "hibari".into(),
+            bind: None,
+            interfaces: None,
+            port: 8200,
+            discovery: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct UiConfig {
+    pub bind: Option<Vec<String>>,
+    pub port: u16,
+}
+
+impl Default for UiConfig {
+    fn default() -> Self {
+        Self {
+            bind: None,
+            port: 8201,
+        }
+    }
 }
 
 impl Default for Config {
@@ -53,15 +87,11 @@ impl Default for Config {
                 .map(|dir| home.join(dir))
                 .filter(|dir| dir.is_dir())
                 .collect(),
-            bind: Ipv4Addr::UNSPECIFIED,
-            advertise: None,
-            dlna_name: "hibari".into(),
-            dlna_port: 8200,
-            ui_port: 8201,
-            discovery: true,
             scan_seconds: 300,
             audio: Profile::Mp3,
             buffer_mib: 256,
+            dlna: DlnaConfig::default(),
+            ui: UiConfig::default(),
             home: home.join(".config/hibari"),
         }
     }
@@ -101,12 +131,13 @@ impl Config {
         let config: Self =
             toml::from_str(&fs::read_to_string(&path)?).context("invalid config.toml")?;
         ensure!(
-            !config.dlna_name.trim().is_empty()
+            !config.dlna.name.trim().is_empty()
                 && !config
-                    .dlna_name
+                    .dlna
+                    .name
                     .chars()
                     .any(|c| c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}')),
-            "dlna_name must be a non-blank, single-line name"
+            "dlna.name must be a non-blank, single-line name"
         );
         ensure!(
             config.scan_seconds > 0 && config.scan_seconds <= 86400,
@@ -117,15 +148,10 @@ impl Config {
             "buffer_mib must be 1–4096"
         );
         ensure!(
-            config.dlna_port != config.ui_port || config.dlna_port == 0,
-            "ports must differ"
+            config.dlna.port != config.ui.port || config.dlna.port == 0,
+            "dlna.port and ui.port must differ unless both are 0"
         );
-        ensure!(
-            config
-                .advertise
-                .is_none_or(|ip| !ip.is_unspecified() && !ip.is_multicast()),
-            "invalid advertise address"
-        );
+        net::validate(&config)?;
         for (index, root) in config.directories.iter().enumerate() {
             ensure!(
                 root.is_absolute()
@@ -166,3 +192,6 @@ impl Config {
         Ok(file)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1475,6 +1475,90 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
+name = "hibari"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "audiopus_sys",
+ "axum",
+ "bytes",
+ "chigiri",
+ "chigiri_axum",
+ "chrono",
+ "clap",
+ "craftguild-cli",
+ "craftguild-cli-build",
+ "flacenc",
+ "fs2",
+ "futures-util",
+ "hibari-contract",
+ "http-body",
+ "http-body-util",
+ "http-range-header",
+ "hyper",
+ "hyper-util",
+ "mp3lame-encoder",
+ "mp3lame-sys",
+ "netlink-packet-core",
+ "netlink-packet-route",
+ "nix 0.31.4",
+ "notify",
+ "ogg",
+ "opus",
+ "rand 0.9.5",
+ "reqwest",
+ "roxmltree",
+ "rubato",
+ "sea-orm",
+ "sea-orm-migration",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "socket2",
+ "symphonia",
+ "tempfile",
+ "tokio",
+ "tokio-stream",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "walkdir",
+]
+
+[[package]]
+name = "hibari-contract"
+version = "0.1.0"
+dependencies = [
+ "chigiri",
+]
+
+[[package]]
+name = "hibari-contract-tools"
+version = "0.1.0"
+dependencies = [
+ "chigiri_codegen",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "hibari-eq"
+version = "0.1.0"
+
+[[package]]
+name = "hibari-eq-wasm"
+version = "0.1.0"
+dependencies = [
+ "craftguild-cli",
+ "craftguild-cli-build",
+ "hibari-eq",
+ "serde_json",
+]
+
+[[package]]
 name = "hkdf"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2075,6 +2159,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "netlink-packet-core"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b897d7bd4f0af82e68d40d0344cf37e97f9c97ddf74a098de3e4da05e96ca395"
+dependencies = [
+ "paste",
+]
+
+[[package]]
+name = "netlink-packet-route"
+version = "0.31.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e2288fcb784eb3defd5fb16f4c4160d5f477de192eac730f43e1d11c24d9a007"
+dependencies = [
+ "bitflags",
+ "libc",
+ "log",
+ "netlink-packet-core",
+]
+
+[[package]]
 name = "nix"
 version = "0.31.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2084,6 +2189,7 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -2371,6 +2477,12 @@ dependencies = [
  "smallvec",
  "windows-link 0.2.1",
 ]
+
+[[package]]
+name = "paste"
+version = "1.0.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
 name = "percent-encoding"
@@ -4009,84 +4121,6 @@ name = "try-lock"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
-
-[[package]]
-name = "hibari"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "audiopus_sys",
- "axum",
- "bytes",
- "chigiri",
- "chigiri_axum",
- "chrono",
- "clap",
- "craftguild-cli",
- "craftguild-cli-build",
- "flacenc",
- "fs2",
- "futures-util",
- "http-body",
- "http-range-header",
- "mp3lame-encoder",
- "mp3lame-sys",
- "notify",
- "ogg",
- "opus",
- "rand 0.9.5",
- "reqwest",
- "roxmltree",
- "rubato",
- "sea-orm",
- "sea-orm-migration",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "socket2",
- "symphonia",
- "tempfile",
- "tokio",
- "tokio-stream",
- "tokio-tungstenite",
- "tokio-util",
- "toml",
- "tracing",
- "tracing-subscriber",
- "hibari-contract",
- "uuid",
- "walkdir",
-]
-
-[[package]]
-name = "hibari-contract"
-version = "0.1.0"
-dependencies = [
- "chigiri",
-]
-
-[[package]]
-name = "hibari-contract-tools"
-version = "0.1.0"
-dependencies = [
- "chigiri_codegen",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "hibari-eq"
-version = "0.1.0"
-
-[[package]]
-name = "hibari-eq-wasm"
-version = "0.1.0"
-dependencies = [
- "craftguild-cli",
- "craftguild-cli-build",
- "serde_json",
- "hibari-eq",
-]
 
 [[package]]
 name = "tungstenite"

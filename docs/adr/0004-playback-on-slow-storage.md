@@ -5,8 +5,8 @@ Accepted on 2026-12-28.
 ## Context
 
 hibari can read music from a mounted NAS share or S3 bucket.
-When the server runs on a VPS and reads FLAC files from a home NAS, the home uplink carries the original files even if the player receives MP3.
-Storage latency and uplink capacity affect startup, skips and seeks.
+When hibari reads media over the network, the storage connection carries the original files even if the player receives a lower-bitrate stream.
+Latency and throughput on that connection affect startup, skips and seeks.
 
 Filling the default 256 MiB buffer in queue order would hold about 46 four-minute MP3 tracks at 192 kbps.
 If the source FLAC files average 800 kbps, this would require reading about 1.1 GB of audio before the listener hears most of it.
@@ -17,7 +17,8 @@ The scanner can observe an empty directory even when the remote files still exis
 ## Decision
 
 Use the existing `directories` setting for local and mounted media.
-On the VPS, mount the NAS share over SMB or use `rclone mount` for S3.
+Mount the storage on the host that runs hibari.
+Use an SMB mount for a file share or `rclone mount` for an S3 bucket.
 Use read-only access in both cases.
 The mount software handles authentication, reconnection and optional disk caching of source files.
 hibari indexes the files, converts audio and schedules reads according to playback demand.
@@ -64,8 +65,9 @@ If a traversal fails or the root changes during a scan, discard the incomplete r
 Retry on subsequent scans and restore the watch when a root returns.
 Invalidate sessions whose queue contains a removed or changed media version.
 
-On a public VPS, bind the unauthenticated DLNA listener to the Tailscale IP and use Tailscale Serve to reach the loopback UI.
-If home devices need automatic SSDP discovery, consider running hibari on a separate host on the home LAN.
+For remote access, bind the unauthenticated DLNA listener to an address that clients can reach on a trusted network.
+Follow [ADR 0003](0003-network-boundaries.md) to reach the loopback UI through an HTTPS reverse proxy on the same host.
+If clients need automatic SSDP discovery, run hibari on their local network.
 
 ## Consequences
 

@@ -34,7 +34,7 @@ where
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
     fn object_index(&self) -> usize {
-        16
+        17
     }
 
     fn resolve<'a>(
@@ -47,7 +47,7 @@ where
         'a,
         ::chigiri::FieldResult<::chigiri::__private::ResolvedValue>,
     > {
-        super::__chigiri_route_0016::<C, T, R, E>(
+        super::__chigiri_route_0017::<C, T, R, E>(
             &self.resolver,
             &*self.mapper,
             ::chigiri::FieldContext::new(__chigiri_context, "Session", __chigiri_field_name),
@@ -66,7 +66,7 @@ where
         'a,
         ::chigiri::FieldResult<::chigiri::__private::ResolvedValue>,
     > {
-        super::__chigiri_route_0016::<C, T, R, E>(
+        super::__chigiri_route_0017::<C, T, R, E>(
             &self.resolver,
             &*self.mapper,
             __chigiri_context,

@@ -8,17 +8,33 @@ The home network has DLNA devices. A phone on a routed VPN needs a stable addres
 
 ## Decision
 
-Advertise a MediaServer over SSDP on the selected IPv4 interface. Provide a device description, ContentDirectory and ConnectionManager on the LAN port. Use the advertised LAN address for manual registration and media URLs.
+Bind the DLNA, playlist and Web UI listeners to IPv4 and IPv6 loopback by default.
+Keep separate IPv4 and IPv6 sockets on each service port.
+Use the addresses in `dlna.bind` and `ui.bind` to select each listener's IP families.
+A wildcard address applies only to its own family.
+A specific address limits the listener to that address.
+Accept loopback addresses in `ui.bind`.
 
-Prefer the configured advertising address, then a specific bind address, then the address selected by the multicast route.
-Start the library and private endpoint while waiting for an address.
-Publish the selected address to SSDP, the device description, media resources and Admin from one shared value.
-Notify subscribers when the address changes or becomes unavailable.
-Retry failed socket setup, group membership, sends and receives after one second.
-Double the delay after each failure up to 60 seconds and select the automatic address again on each retry.
-Advertise immediately on recovery and reset the delay after a successful announcement.
-Stop retries on shutdown.
-With discovery disabled, resolve the address for manual access without sending or receiving SSDP traffic.
+Derive the device description and media resource URLs from the local address of the accepted TCP connection.
+The playlist uses relative media URLs.
+Admin receives the current DLNA listener addresses through the status subscription, with manually usable URLs for non-scoped addresses.
+
+Advertise the same MediaServer identity on each active multicast interface with an address served by a DLNA listener.
+Allow an optional list of interface names to limit SSDP participation.
+Use one multicast membership per interface and IP family.
+Advertise one served IPv4 address per subnet on the interface and use the link-local address for IPv6.
+Answer unicast searches from their local destination and use the most specific shared subnet for IPv4 multicast replies when available.
+Use IPv6 scope IDs in socket operations, peer identities and access records. Omit them from UPnP URLs.
+Constrain event subscriptions and renderer description requests to the peer that supplied the URL and use the local address associated with that request.
+
+Refresh the interface inventory during operation.
+Track multicast membership and announcement deadlines in memory for each interface.
+Record joins, departures and retry reasons in structured logs.
+Retry socket and interface failures after one second and double the delay up to 60 seconds.
+Remove departed interfaces and announce new or recovered interfaces immediately.
+Keep the multicast membership when a joined interface changes its advertised addresses.
+Reopen the family socket if it cannot leave a departed membership.
+Keep the address inventory available when SSDP is disabled.
 
 Build the ContentDirectory hierarchy from the catalog.
 Include every configured root and only those subfolders with media in their subtree.
@@ -27,7 +43,7 @@ Return immediate folders and items in each browse page and report the same paren
 List folders before items by default and sort the combined list by title when requested.
 Start conversion when a client requests a media resource.
 
-Bind the UI to IPv4 loopback and relay browser requests to the server over a user-owned Unix socket. Use an HTTPS reverse proxy on the same host for remote browser access. Keep administration routes on the private listener.
+Relay browser requests to the server over a user-owned Unix socket. Use an HTTPS reverse proxy on the same host for remote browser access. Keep administration routes on the private listener.
 Relay GraphQL subscriptions over the same Unix socket using the graphql-transport-ws protocol.
 Require a matching browser origin on upgrades and check the forwarded HTTPS scheme for a reverse proxy.
 
@@ -53,4 +69,4 @@ Log application events at INFO and above and dependency events at WARN and above
 ## Consequences
 
 The network controls access to the unauthenticated DLNA listener. A phone needs a route to the advertised address and a DLNA client that accepts a device URL. The UI reports discovered renderers separately from HTTP requests. External controllers manage their renderers.
-Admin shows Unavailable for the device and playlist addresses until an address is selected.
+Admin includes the listening interface for link-local addresses.

@@ -124,29 +124,36 @@ where
                 __chigiri_arguments,
             ),
         ),
-        "Source" => ::chigiri::__private::DispatchAttempt::Matched(
+        "DlnaEndpoint" => ::chigiri::__private::DispatchAttempt::Matched(
             __chigiri_resolvers.groups[15].resolve_with_context(
                 __chigiri_context,
                 __chigiri_parent,
                 __chigiri_arguments,
             ),
         ),
-        "Session" => ::chigiri::__private::DispatchAttempt::Matched(
+        "Source" => ::chigiri::__private::DispatchAttempt::Matched(
             __chigiri_resolvers.groups[16].resolve_with_context(
                 __chigiri_context,
                 __chigiri_parent,
                 __chigiri_arguments,
             ),
         ),
-        "Peer" => ::chigiri::__private::DispatchAttempt::Matched(
+        "Session" => ::chigiri::__private::DispatchAttempt::Matched(
             __chigiri_resolvers.groups[17].resolve_with_context(
                 __chigiri_context,
                 __chigiri_parent,
                 __chigiri_arguments,
             ),
         ),
-        "Traffic" => ::chigiri::__private::DispatchAttempt::Matched(
+        "Peer" => ::chigiri::__private::DispatchAttempt::Matched(
             __chigiri_resolvers.groups[18].resolve_with_context(
+                __chigiri_context,
+                __chigiri_parent,
+                __chigiri_arguments,
+            ),
+        ),
+        "Traffic" => ::chigiri::__private::DispatchAttempt::Matched(
+            __chigiri_resolvers.groups[19].resolve_with_context(
                 __chigiri_context,
                 __chigiri_parent,
                 __chigiri_arguments,

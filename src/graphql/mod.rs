@@ -35,6 +35,7 @@ impl SchemaTypes for Types {
     type Prefix = (playback::Prefix, Entry);
     type Updates = (i64, u64);
     type Status = Status;
+    type DlnaEndpoint = crate::dlna::addresses::Endpoint;
     type Source = Scan;
     type Session = Summary;
     type Peer = Peer;
@@ -42,8 +43,7 @@ impl SchemaTypes for Types {
 }
 
 struct Status {
-    device: Option<String>,
-    playlist: Option<String>,
+    dlna_endpoints: Vec<crate::dlna::addresses::Endpoint>,
     revision: i64,
     default_profile: String,
     count: usize,
@@ -77,6 +77,7 @@ pub fn endpoint(
         .with_prefix(f.clone())
         .with_updates(f.clone())
         .with_status(f.clone())
+        .with_dlna_endpoint(f.clone())
         .with_source(f.clone())
         .with_session(f.clone())
         .with_peer(f.clone())
@@ -151,10 +152,8 @@ impl QueryResolver<(), Types, FieldError> for Fields {
     async fn status<'a>(&'a self, _: FieldContext<'a, ()>) -> Result<Status> {
         let app = &self.0;
         let library = app.catalog.snapshot();
-        let base = app.base();
         Ok(Status {
-            device: base.as_ref().map(|url| format!("{url}/device.xml")),
-            playlist: base.as_ref().map(|url| format!("{url}/library.m3u")),
+            dlna_endpoints: app.addresses.endpoints(),
             revision: library.revision,
             default_profile: Encoding::from(app.config.audio).to_string(),
             count: library.items.len(),

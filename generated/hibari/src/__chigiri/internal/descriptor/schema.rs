@@ -35,6 +35,7 @@ pub(super) const TYPE_DESCRIPTOR_CHUNK_0000: &[::chigiri::TypeDescriptor] = &[
     super::TYPE_DESCRIPTOR_0030,
     super::TYPE_DESCRIPTOR_0031,
     super::TYPE_DESCRIPTOR_0032,
+    super::TYPE_DESCRIPTOR_0033,
 ];
 
 pub(super) const TYPE_DESCRIPTOR_LIST_0000: ::chigiri::DescriptorList<::chigiri::TypeDescriptor> =
@@ -45,8 +46,8 @@ pub(super) static GENERATED_SCHEMA_DESCRIPTOR: ::chigiri::SchemaDescriptor =
     ::chigiri::SchemaDescriptor {
         abi_version: ::chigiri::GENERATED_ABI_VERSION,
         schema_digest: ::chigiri::SchemaDigest::from_bytes([
-            239, 7, 215, 42, 178, 34, 16, 16, 49, 241, 222, 44, 171, 252, 175, 23, 244, 70, 217,
-            119, 35, 4, 126, 33, 191, 60, 190, 191, 117, 117, 126, 53,
+            97, 76, 135, 53, 246, 162, 187, 240, 145, 205, 73, 176, 116, 90, 198, 19, 199, 229, 33,
+            41, 112, 94, 35, 24, 49, 223, 168, 180, 3, 231, 46, 196,
         ]),
         description: None,
         schema_directives: ::chigiri::DescriptorList::empty(),

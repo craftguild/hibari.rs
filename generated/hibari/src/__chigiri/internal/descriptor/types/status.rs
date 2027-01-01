@@ -3,27 +3,20 @@
 
 pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0000: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
-        name: "device",
+        name: "dlnaEndpoints",
         description: None,
-        type_ref: "String",
-        type_descriptor: ::chigiri::TypeRefDescriptor::Named("String"),
+        type_ref: "[DlnaEndpoint!]!",
+        type_descriptor: ::chigiri::TypeRefDescriptor::NonNull(
+            &::chigiri::TypeRefDescriptor::List(&::chigiri::TypeRefDescriptor::NonNull(
+                &::chigiri::TypeRefDescriptor::Named("DlnaEndpoint"),
+            )),
+        ),
         arguments: ::chigiri::DescriptorList::empty(),
         directives: ::chigiri::DescriptorList::empty(),
         deprecation_reason: None,
     };
 
 pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0001: ::chigiri::FieldDescriptor =
-    ::chigiri::FieldDescriptor {
-        name: "playlist",
-        description: None,
-        type_ref: "String",
-        type_descriptor: ::chigiri::TypeRefDescriptor::Named("String"),
-        arguments: ::chigiri::DescriptorList::empty(),
-        directives: ::chigiri::DescriptorList::empty(),
-        deprecation_reason: None,
-    };
-
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0002: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "revision",
         description: None,
@@ -36,7 +29,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0002: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0003: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0002: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "defaultProfile",
         description: None,
@@ -49,7 +42,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0003: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0004: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0003: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "count",
         description: None,
@@ -62,7 +55,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0004: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0005: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0004: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "bytes",
         description: None,
@@ -75,7 +68,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0005: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0006: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0005: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "sources",
         description: None,
@@ -90,7 +83,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0006: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0007: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0006: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "sessions",
         description: None,
@@ -105,7 +98,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0007: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0008: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0007: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "peers",
         description: None,
@@ -120,7 +113,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0008: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
-pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0009: ::chigiri::FieldDescriptor =
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0008: ::chigiri::FieldDescriptor =
     ::chigiri::FieldDescriptor {
         name: "traffic",
         description: None,
@@ -143,7 +136,6 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_CHUNK_0000: &[::chigiri::FieldDescri
     super::TYPE_DESCRIPTOR_0028_FIELD_0006,
     super::TYPE_DESCRIPTOR_0028_FIELD_0007,
     super::TYPE_DESCRIPTOR_0028_FIELD_0008,
-    super::TYPE_DESCRIPTOR_0028_FIELD_0009,
 ];
 
 pub(super) const TYPE_DESCRIPTOR_0028_FIELD_LIST_0000: ::chigiri::DescriptorList<

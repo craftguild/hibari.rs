@@ -8,9 +8,12 @@ The private UI relays GraphQL queries and mutations over HTTP and subscriptions 
 The server publishes library and status revisions so the browser can refresh the visible page and open Admin dialog.
 The schema generates both the Rust resolver contract and the TypeScript client.
 Media, covers and playlists use HTTP.
-The server starts the library and private UI endpoint even when no advertising address is available.
-Admin shows Unavailable for both DLNA addresses until the server selects an IPv4 address.
-The server retries failed SSDP operations and publishes address changes through the status subscription.
+DLNA, Playlist and the Web UI use IPv4 and IPv6 loopback by default.
+A configured `dlna.bind` opens DLNA and playlists on the specified addresses.
+Use `ui.bind` to select the loopback addresses for the Web UI.
+Admin lists the addresses available on the listeners, and the status subscription reports changes as network interfaces appear and disappear.
+Each DLNA response takes its URL from the local address of its TCP connection.
+SSDP discovers clients and advertises the server on eligible LAN interfaces.
 
 ## Library
 

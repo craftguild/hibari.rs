@@ -6,6 +6,9 @@ mod __chigiri_assembly;
 pub use __chigiri_assembly::*;
 #[path = "internal/bridge/dispatch.rs"]
 mod __chigiri_internal_pbridge_pdispatch;
+#[path = "internal/bridge/objects/dlna_endpoint.rs"]
+mod __chigiri_internal_pbridge_pobjects_pdlna_uendpoint;
+use __chigiri_internal_pbridge_pobjects_pdlna_uendpoint::*;
 #[path = "internal/bridge/objects/entry.rs"]
 mod __chigiri_internal_pbridge_pobjects_pentry;
 use __chigiri_internal_pbridge_pobjects_pentry::*;
@@ -81,6 +84,9 @@ use __chigiri_internal_pcoercion_pbitrate_umode::*;
 #[path = "internal/coercion/configure_playback_input.rs"]
 mod __chigiri_internal_pcoercion_pconfigure_uplayback_uinput;
 use __chigiri_internal_pcoercion_pconfigure_uplayback_uinput::*;
+#[path = "internal/coercion/dlna_endpoint.rs"]
+mod __chigiri_internal_pcoercion_pdlna_uendpoint;
+use __chigiri_internal_pcoercion_pdlna_uendpoint::*;
 #[path = "internal/coercion/entry.rs"]
 mod __chigiri_internal_pcoercion_pentry;
 use __chigiri_internal_pcoercion_pentry::*;
@@ -174,6 +180,9 @@ use __chigiri_internal_pdescriptor_ptypes_pbitrate_umode::*;
 #[path = "internal/descriptor/types/configure_playback_input.rs"]
 mod __chigiri_internal_pdescriptor_ptypes_pconfigure_uplayback_uinput;
 use __chigiri_internal_pdescriptor_ptypes_pconfigure_uplayback_uinput::*;
+#[path = "internal/descriptor/types/dlna_endpoint.rs"]
+mod __chigiri_internal_pdescriptor_ptypes_pdlna_uendpoint;
+use __chigiri_internal_pdescriptor_ptypes_pdlna_uendpoint::*;
 #[path = "internal/descriptor/types/entry.rs"]
 mod __chigiri_internal_pdescriptor_ptypes_pentry;
 use __chigiri_internal_pdescriptor_ptypes_pentry::*;
@@ -258,6 +267,9 @@ use __chigiri_internal_pdescriptor_ptypes_ptraffic::*;
 #[path = "internal/descriptor/types/updates.rs"]
 mod __chigiri_internal_pdescriptor_ptypes_pupdates;
 use __chigiri_internal_pdescriptor_ptypes_pupdates::*;
+#[path = "internal/dispatch/dlna_endpoint.rs"]
+mod __chigiri_internal_pdispatch_pdlna_uendpoint;
+use __chigiri_internal_pdispatch_pdlna_uendpoint::*;
 #[path = "internal/dispatch/entry.rs"]
 mod __chigiri_internal_pdispatch_pentry;
 use __chigiri_internal_pdispatch_pentry::*;
@@ -318,6 +330,9 @@ use __chigiri_internal_pdispatch_pupdates::*;
 #[path = "resolvers/mutation.rs"]
 mod __chigiri_resolvers_pmutation;
 pub use __chigiri_resolvers_pmutation::*;
+#[path = "resolvers/objects/dlna_endpoint.rs"]
+mod __chigiri_resolvers_pobjects_pdlna_uendpoint;
+pub use __chigiri_resolvers_pobjects_pdlna_uendpoint::*;
 #[path = "resolvers/objects/entry.rs"]
 mod __chigiri_resolvers_pobjects_pentry;
 pub use __chigiri_resolvers_pobjects_pentry::*;

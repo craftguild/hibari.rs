@@ -228,8 +228,7 @@ type Updates {
 }
 
 type Status {
-  device: String
-  playlist: String
+  dlnaEndpoints: [DlnaEndpoint!]!
   revision: String!
   defaultProfile: String!
   count: Int!
@@ -238,6 +237,13 @@ type Status {
   sessions: [Session!]!
   peers: [Peer!]!
   traffic: Traffic!
+}
+
+type DlnaEndpoint {
+  interface: String!
+  address: String!
+  device: String
+  playlist: String
 }
 
 type Source {

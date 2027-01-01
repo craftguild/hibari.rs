@@ -1,8 +1,8 @@
-use super::{directory, escaped};
-use crate::server::App;
+use super::{directory, escaped, peer_url::PeerUrl};
+use crate::{net::TcpConnection, server::App};
 use axum::{
     extract::{ConnectInfo, Path, State},
-    http::{HeaderMap, Method, StatusCode},
+    http::{HeaderMap, HeaderValue, Method, StatusCode},
     response::{IntoResponse, Response},
 };
 use std::{
@@ -19,7 +19,7 @@ pub struct Events(Arc<Mutex<HashMap<String, Subscription>>>);
 struct Subscription {
     service: String,
     address: SocketAddr,
-    callback: reqwest::Url,
+    callback: PeerUrl,
     expires: Instant,
     revision: Option<i64>,
     sequence: u32,
@@ -35,13 +35,15 @@ fn value<'a>(headers: &'a HeaderMap, key: &str) -> &'a str {
 pub async fn subscribe(
     State(app): State<App>,
     Path(service): Path<String>,
-    ConnectInfo(address): ConnectInfo<SocketAddr>,
+    ConnectInfo(connection): ConnectInfo<TcpConnection>,
     method: Method,
     headers: HeaderMap,
 ) -> Response {
     if !matches!(service.as_str(), "ContentDirectory" | "ConnectionManager") {
         return StatusCode::NOT_FOUND.into_response();
     }
+    let mut address = connection.peer;
+    address.set_port(0);
     let sid = value(&headers, "sid");
     let mut subscriptions = app.events.0.lock().unwrap();
     let timeout = value(&headers, "timeout")
@@ -53,7 +55,7 @@ pub async fn subscribe(
     let id = if !sid.is_empty() {
         let Some(existing) = subscriptions
             .get_mut(sid)
-            .filter(|s| s.address.ip() == address.ip() && s.service == service)
+            .filter(|s| s.address == address && s.service == service)
         else {
             return StatusCode::PRECONDITION_FAILED.into_response();
         };
@@ -70,10 +72,7 @@ pub async fn subscribe(
         let Some(callback) = value(&headers, "callback")
             .strip_prefix('<')
             .and_then(|s| s.strip_suffix('>'))
-            .and_then(|s| reqwest::Url::parse(s).ok())
-            .filter(|url| {
-                url.scheme() == "http" && url.host_str() == Some(&address.ip().to_string())
-            })
+            .and_then(|s| PeerUrl::from_peer(s, address, connection.local?))
         else {
             return StatusCode::PRECONDITION_FAILED.into_response();
         };
@@ -99,12 +98,6 @@ pub async fn subscribe(
 }
 
 pub async fn publish(app: &App) {
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(4))
-        .build()
-        .expect("HTTP client");
     let mut timer = tokio::time::interval(Duration::from_secs(1));
     loop {
         timer.tick().await;
@@ -130,18 +123,32 @@ pub async fn publish(app: &App) {
             let body = format!(
                 r#"<e:propertyset xmlns:e="urn:schemas-upnp-org:event-1-0">{properties}</e:propertyset>"#
             );
-            let request = client
-                .request(Method::from_bytes(b"NOTIFY").unwrap(), sub.callback.clone())
-                .header("Content-Type", "text/xml; charset=utf-8")
-                .header("NT", "upnp:event")
-                .header("NTS", "upnp:propchange")
-                .header("SID", id)
-                .header("SEQ", sub.sequence)
-                .body(body);
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                "content-type",
+                HeaderValue::from_static("text/xml; charset=utf-8"),
+            );
+            headers.insert("nt", HeaderValue::from_static("upnp:event"));
+            headers.insert("nts", HeaderValue::from_static("upnp:propchange"));
+            headers.insert(
+                "sid",
+                HeaderValue::from_str(id).expect("generated subscription ID"),
+            );
+            headers.insert("seq", HeaderValue::from(sub.sequence));
             sub.sequence = sub.sequence.wrapping_add(1).max(1);
+            let callback = sub.callback.clone();
             tokio::spawn(async move {
-                if let Err(error) = request.send().await {
-                    crate::logging::record!(WARN, Dlna, "notification_failed", reason=%error,"UPnP event delivery failed");
+                if let Err(error) = callback
+                    .request(
+                        Method::from_bytes(b"NOTIFY").expect("UPnP method"),
+                        headers,
+                        body.into(),
+                        Duration::from_secs(4),
+                        None,
+                    )
+                    .await
+                {
+                    crate::logging::record!(WARN, Dlna, "notification_failed", peer=%callback.target, source=%crate::net::peer_address(callback.source), reason=%error, "UPnP event delivery failed");
                 }
             });
         }

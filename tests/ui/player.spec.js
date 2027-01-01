@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { startLibrary, stopLibraries, wave, graphql, operation } from './library.js';
 
-const statusQuery = '{ status { device playlist sessions { stalls } } }';
+const statusQuery = '{ status { dlnaEndpoints { device playlist } sessions { stalls } } }';
 
 let root;
 let base;
@@ -178,7 +178,7 @@ test('Admin opens above the library and dismisses without interrupting playback'
   await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none');
   await expect(page.locator('main')).toHaveCSS('scrollbar-width', 'none');
   await expect(dialog.locator('h3')).toHaveText(['Playback', 'Library', 'DLNA device URL', 'Playlist', 'Browser sessions', 'DLNA clients and renderers']);
-  await expect(dialog.locator('code')).toHaveText([status.device, status.playlist]);
+  await expect(dialog.locator('code')).toHaveText([status.dlnaEndpoints[0].device, status.dlnaEndpoints[0].playlist]);
   await expect(dialog).not.toContainText(/LAN or subnet route|Web UI address/);
   await expect(dialog).not.toContainText(`${base}/library.m3u`);
   const layout = await dialog.evaluate(node => {

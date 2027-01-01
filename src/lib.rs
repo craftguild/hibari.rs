@@ -6,6 +6,7 @@ mod dlna;
 mod graphql;
 mod http;
 mod logging;
+mod net;
 mod playback;
 mod server;
 mod ui;

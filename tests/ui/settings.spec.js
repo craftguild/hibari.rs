@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
-import { operation, startLibrary, stopLibraries, wave } from './library.js';
+import { graphql, operation, startLibrary, stopLibraries, wave } from './library.js';
 
 test.afterAll(stopLibraries);
 
@@ -165,22 +165,27 @@ test('an unsupported original stops on the selected track until a manual action'
 });
 
 test('Admin refreshes unavailable DLNA addresses on a subscription update', async ({ page }) => {
-  const { url, home } = await startLibrary('mp3', 1);
+  const { url, home } = await startLibrary('mp3', 1, 6, 0.04, 2, 'dual');
+  const { status } = await graphql(url, '{ status { dlnaEndpoints { device playlist } } }');
+  expect(status.dlnaEndpoints).toHaveLength(2);
   let offline = true;
   await page.route('**/graphql', async route => {
     if (!offline || !route.request().postDataJSON().query.includes('query Status')) return route.continue();
     const response = await route.fetch();
     const json = await response.json();
-    json.data.status.device = json.data.status.playlist = null;
+    json.data.status.dlnaEndpoints = [];
     await route.fulfill({ response, json });
   });
   await page.goto(url);
   await expect(page.locator('.track')).toHaveCount(1);
   const dialog = await admin(page);
-  await expect(dialog.locator('code')).toHaveText(['Unavailable', 'Unavailable']);
+  await expect(dialog.getByText('Unavailable', { exact: true })).toHaveCount(2);
   offline = false;
   writeFileSync(join(home, 'Music', 'Added.wav'), wave());
-  await expect(dialog.locator('code')).toHaveText([/\/device.xml$/, /\/library.m3u$/]);
+  await expect(dialog.locator('code')).toHaveText([
+    ...status.dlnaEndpoints.map(endpoint => endpoint.device),
+    ...status.dlnaEndpoints.map(endpoint => endpoint.playlist),
+  ]);
 });
 
 test('reconnects the subscription and reloads the library after an offline change', async ({ page, context }) => {
@@ -206,4 +211,17 @@ test('reconnects the subscription and reloads the library after an offline chang
   await expect.poll(() => sockets.length, { timeout: 12000 }).toBeGreaterThan(1);
   await expect(page.locator('.track')).toHaveCount(2);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('plays and receives catalog updates on an IPv6-only UI listener', async ({ page }) => {
+  const { url, home } = await startLibrary('mp3', 1, 6, 0.04, 2, 'ipv6');
+  expect(new URL(url).hostname).toBe('[::1]');
+  await page.goto(url);
+  await expect(page.locator('.track')).toHaveCount(1);
+  await page.locator('.track').click();
+  await expect.poll(() => page.locator('video').evaluate(media => media.currentTime)).toBeGreaterThan(0);
+  writeFileSync(join(home, 'Music', 'Added.wav'), wave());
+  await expect(page.locator('.track')).toHaveCount(2);
+  const dialog = await admin(page);
+  await expect(dialog.locator('#device code')).toContainText('http://[::1]:');
 });

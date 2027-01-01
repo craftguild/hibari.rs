@@ -80,7 +80,7 @@ struct Tree<'a> {
 
 impl<'a> Tree<'a> {
     fn new(app: &App, library: &'a Snapshot) -> Self {
-        let root = Folder::new("-1", app.config.dlna_name.clone());
+        let root = Folder::new("-1", app.config.dlna.name.clone());
         let mut tree = Self {
             folders: BTreeMap::from([("0".into(), root)]),
             parents: BTreeMap::new(),

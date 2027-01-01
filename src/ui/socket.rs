@@ -9,7 +9,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use futures_util::{SinkExt, StreamExt};
-use std::{path::PathBuf, time::Duration};
+use std::{net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 use tokio::{net::UnixStream, sync::watch, time::timeout};
 use tokio_tungstenite::{
     WebSocketStream, client_async_with_config,
@@ -28,11 +28,11 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) struct Relay {
     pub client: reqwest::Client,
     pub socket: PathBuf,
-    pub port: u16,
+    pub addresses: Arc<[SocketAddr]>,
     pub shutdown: watch::Receiver<bool>,
 }
 
-pub(super) fn allowed(headers: &HeaderMap, port: u16, websocket: bool) -> bool {
+pub(super) fn allowed(headers: &HeaderMap, addresses: &[SocketAddr], websocket: bool) -> bool {
     let Some(host) = headers.get(header::HOST).and_then(|v| v.to_str().ok()) else {
         return false;
     };
@@ -44,7 +44,14 @@ pub(super) fn allowed(headers: &HeaderMap, port: u16, websocket: bool) -> bool {
     {
         return false;
     }
-    let local = host == format!("localhost:{port}") || host == format!("127.0.0.1:{port}");
+    let local = host
+        .parse::<SocketAddr>()
+        .or_else(|_| format!("{host}:80").parse())
+        .is_ok_and(|addr| addresses.contains(&addr))
+        || addresses.first().is_some_and(|addr| {
+            (addr.port() == 80 && host == "localhost")
+                || host == format!("localhost:{}", addr.port())
+        });
     let remote = headers
         .get("x-forwarded-proto")
         .is_some_and(|v| v == "https")
@@ -54,8 +61,13 @@ pub(super) fn allowed(headers: &HeaderMap, port: u16, websocket: bool) -> bool {
     }
     match headers.get(header::ORIGIN) {
         Some(origin) => {
-            origin.as_bytes()
-                == format!("{}://{host}", if remote { "https" } else { "http" }).as_bytes()
+            let (scheme, default_port) = if remote {
+                ("https", ":443")
+            } else {
+                ("http", ":80")
+            };
+            let host = host.strip_suffix(default_port).unwrap_or(host);
+            origin.as_bytes() == format!("{scheme}://{host}").as_bytes()
         }
         None => !websocket,
     }
@@ -67,7 +79,7 @@ pub(super) async fn upgrade(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Response {
-    if !allowed(&headers, relay.port, true) {
+    if !allowed(&headers, &relay.addresses, true) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let ws = ws.protocols([PROTOCOL]);
@@ -174,3 +186,6 @@ async fn bridge(
         _ = to_browser => {}
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -4,7 +4,7 @@
 // The schema is one immutable descriptor shared by generated types and coercion.
 // generated ABI version: 8
 // The ordered input source list is recorded in sources.rs.
-// schema content SHA-256: ef07d72ab222101031f1de2cabfcaf17f446d97723047e21bf3cbebf75757e35
+// schema content SHA-256: 614c8735f6a2bbf091cd49b0745ac613c7e52129705e231831dfa8b403e72ec4
 // enum binding config: chigiri.toml
 // enum binding config SHA-256: 9b426154fd40f5b39957fbb5bb352e6674c1306f53ca867fc3b4d2cf6f7f94f7
 
@@ -19,7 +19,7 @@ include!("modules.rs");
 pub static SCHEMA_DESCRIPTOR: ::chigiri::SchemaDescriptor = GENERATED_SCHEMA_DESCRIPTOR;
 
 const GENERATED_RESOLVER_ABI_FINGERPRINT: ::chigiri::__private::ResolverSchemaFingerprint =
-    ::chigiri::__private::ResolverSchemaFingerprint::new(1625, 4828074433629385471_u64);
+    ::chigiri::__private::ResolverSchemaFingerprint::new(1658, 13362984372306032476_u64);
 
 impl<C, T> ::chigiri::IntoEndpointInput<C> for Resolvers<C, T>
 where

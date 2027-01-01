@@ -8,11 +8,11 @@ where
     T: super::SchemaTypes,
 {
     fn schema_fingerprint(&self) -> ::chigiri::__private::ResolverSchemaFingerprint {
-        ::chigiri::__private::ResolverSchemaFingerprint::new(1625, 4828074433629385471_u64)
+        ::chigiri::__private::ResolverSchemaFingerprint::new(1658, 13362984372306032476_u64)
     }
 
     fn resolver_abi_fingerprint(&self) -> ::chigiri::__private::ResolverSchemaFingerprint {
-        ::chigiri::__private::ResolverSchemaFingerprint::new(1625, 4828074433629385471_u64)
+        ::chigiri::__private::ResolverSchemaFingerprint::new(1658, 13362984372306032476_u64)
     }
 
     fn register_custom_scalars(

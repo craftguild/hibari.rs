@@ -24,52 +24,20 @@ where
         let __chigiri_typed_parent =
             ::chigiri::__private::required_parent::<T::Status>(__chigiri_parent, "Status")?;
         let __chigiri_ctx = __chigiri_context;
-        let __chigiri_output = <R as super::StatusResolver<C, T, E>>::device(
+        let __chigiri_output = <R as super::StatusResolver<C, T, E>>::dlna_endpoints(
             __chigiri_resolver,
             __chigiri_ctx,
             __chigiri_typed_parent,
         )
         .await
         .map_err(__chigiri_mapper)?;
-        ::chigiri::__private::output_nullable(__chigiri_output, ::chigiri::__private::output_leaf)
+        ::chigiri::__private::output_list(__chigiri_output, |item| {
+            super::__chigiri_output_dlna_endpoint::<T>(item)
+        })
     })
 }
 
 pub(super) fn __chigiri_resolve_0014_0001<'a, C, T, R, E>(
-    __chigiri_resolver: &'a R,
-    __chigiri_mapper: &'a (
-            dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
-                + ::std::marker::Send
-                + ::std::marker::Sync
-        ),
-    __chigiri_context: ::chigiri::FieldContext<'a, C>,
-    __chigiri_parent: ::std::option::Option<&'a ::chigiri::__private::ResolvedObject>,
-    __chigiri_arguments: ::chigiri::__private::ArgumentValues,
-) -> ::chigiri::__private::BoxFuture<'a, ::chigiri::FieldResult<::chigiri::__private::ResolvedValue>>
-where
-    C: ::std::marker::Send + ::std::marker::Sync + 'static,
-    T: super::SchemaTypes,
-    R: super::StatusResolver<C, T, E>,
-    E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
-{
-    ::std::boxed::Box::pin(async move {
-        let mut __chigiri_values = __chigiri_arguments.into_values();
-        ::chigiri::__private::finish_arguments(&mut __chigiri_values)?;
-        let __chigiri_typed_parent =
-            ::chigiri::__private::required_parent::<T::Status>(__chigiri_parent, "Status")?;
-        let __chigiri_ctx = __chigiri_context;
-        let __chigiri_output = <R as super::StatusResolver<C, T, E>>::playlist(
-            __chigiri_resolver,
-            __chigiri_ctx,
-            __chigiri_typed_parent,
-        )
-        .await
-        .map_err(__chigiri_mapper)?;
-        ::chigiri::__private::output_nullable(__chigiri_output, ::chigiri::__private::output_leaf)
-    })
-}
-
-pub(super) fn __chigiri_resolve_0014_0002<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -103,7 +71,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0003<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0002<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -137,7 +105,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0004<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0003<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -171,7 +139,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0005<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0004<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -205,7 +173,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0006<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0005<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -241,7 +209,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0007<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0006<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -277,7 +245,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0008<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0007<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -313,7 +281,7 @@ where
     })
 }
 
-pub(super) fn __chigiri_resolve_0014_0009<'a, C, T, R, E>(
+pub(super) fn __chigiri_resolve_0014_0008<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
             dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
@@ -371,7 +339,7 @@ where
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
     match __chigiri_field_name {
-        "device" => {
+        "dlnaEndpoints" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0000(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -380,7 +348,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "playlist" => {
+        "revision" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0001(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -389,7 +357,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "revision" => {
+        "defaultProfile" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0002(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -398,7 +366,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "defaultProfile" => {
+        "count" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0003(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -407,7 +375,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "count" => {
+        "bytes" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0004(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -416,7 +384,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "bytes" => {
+        "sources" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0005(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -425,7 +393,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "sources" => {
+        "sessions" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0006(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -434,7 +402,7 @@ where
                 __chigiri_arguments,
             ))
         }
-        "sessions" => {
+        "peers" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0007(
                 __chigiri_resolver,
                 __chigiri_mapper,
@@ -443,17 +411,8 @@ where
                 __chigiri_arguments,
             ))
         }
-        "peers" => {
-            ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0008(
-                __chigiri_resolver,
-                __chigiri_mapper,
-                __chigiri_context,
-                __chigiri_parent,
-                __chigiri_arguments,
-            ))
-        }
         "traffic" => {
-            ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0009(
+            ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0008(
                 __chigiri_resolver,
                 __chigiri_mapper,
                 __chigiri_context,

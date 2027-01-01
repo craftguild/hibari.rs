@@ -8,7 +8,6 @@ use axum::{
 use chrono::Local;
 use http_body::{Body as _, Frame, SizeHint};
 use std::{
-    net::SocketAddr,
     pin::Pin,
     task::{Context, Poll},
     time::Instant,
@@ -91,8 +90,8 @@ impl Access {
             id,
             address: request
                 .extensions()
-                .get::<ConnectInfo<SocketAddr>>()
-                .map_or_else(|| "-".into(), |peer| peer.0.ip().to_string()),
+                .get::<ConnectInfo<crate::net::TcpConnection>>()
+                .map_or_else(|| "-".into(), |peer| crate::net::peer_address(peer.0.peer)),
             request: format!("{} {uri} {:?}", request.method(), request.version()),
             referer: header_value(headers, header::REFERER),
             agent: header_value(headers, header::USER_AGENT),

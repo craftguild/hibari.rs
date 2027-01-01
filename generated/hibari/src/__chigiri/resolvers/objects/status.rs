@@ -8,20 +8,12 @@ where
     T: super::SchemaTypes,
     E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
 {
-    fn device<'a>(
+    fn dlna_endpoints<'a>(
         &'a self,
         ctx: ::chigiri::FieldContext<'a, C>,
         parent: &'a T::Status,
     ) -> impl ::std::future::Future<
-        Output = ::std::result::Result<::std::option::Option<::std::string::String>, E>,
-    > + ::std::marker::Send
-    + 'a;
-    fn playlist<'a>(
-        &'a self,
-        ctx: ::chigiri::FieldContext<'a, C>,
-        parent: &'a T::Status,
-    ) -> impl ::std::future::Future<
-        Output = ::std::result::Result<::std::option::Option<::std::string::String>, E>,
+        Output = ::std::result::Result<::std::vec::Vec<T::DlnaEndpoint>, E>,
     > + ::std::marker::Send
     + 'a;
     fn revision<'a>(

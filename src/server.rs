@@ -1,14 +1,14 @@
 use crate::{
     catalog::{Catalog, scan},
     config::Config,
-    dlna, graphql, http,
+    dlna, graphql, http, net,
     playback::Playback,
     updates::Changes,
 };
 use anyhow::Result;
 use axum::{Router, middleware, routing::get};
-use std::{net::SocketAddr, sync::Arc, time::Duration};
-use tokio::net::{TcpListener, UnixListener};
+use std::{sync::Arc, time::Duration};
+use tokio::net::UnixListener;
 
 #[derive(Clone)]
 pub struct App {
@@ -18,21 +18,18 @@ pub struct App {
     pub status: scan::Status,
     pub peers: http::Peers,
     pub events: dlna::events::Events,
-    pub(crate) address: dlna::discovery::Address,
+    pub(crate) addresses: dlna::addresses::Addresses,
     pub updates: tokio::sync::watch::Receiver<u64>,
-}
-
-impl App {
-    pub fn base(&self) -> Option<String> {
-        self.address.base()
-    }
 }
 
 pub async fn serve(config: Config) -> Result<()> {
     let _lock = config.lock()?;
+    let lan = net::listen(net::dlna_bindings(&config.dlna)?, config.dlna.port)?;
+    let listeners = lan
+        .iter()
+        .map(|listener| listener.local_addr())
+        .collect::<std::io::Result<Vec<_>>>()?;
     let catalog = Catalog::open(&config.database()).await?;
-    let lan = TcpListener::bind((config.bind, config.dlna_port)).await?;
-    let port = lan.local_addr()?.port();
     let socket = config.socket();
     if socket.try_exists()? {
         use std::os::unix::fs::FileTypeExt;
@@ -44,7 +41,10 @@ pub async fn serve(config: Config) -> Result<()> {
     }
     let internal = UnixListener::bind(&socket)?;
     let changes = Changes::default();
-    let address = dlna::discovery::Address::new(&config, port, changes.clone());
+    let addresses = dlna::addresses::Addresses::new(listeners.clone(), changes.clone());
+    if let Err(error) = addresses.refresh() {
+        crate::logging::record!(WARN, Discovery, "interfaces_unavailable", reason=%error, "Could not list DLNA addresses");
+    }
     let (sender, updates) = tokio::sync::watch::channel(0);
     let state = App {
         updates,
@@ -53,7 +53,7 @@ pub async fn serve(config: Config) -> Result<()> {
         status: scan::Status::new(changes.clone()),
         peers: http::Peers::new(changes.clone()),
         events: Default::default(),
-        address,
+        addresses,
         config: Arc::new(config),
     };
     let endpoint = graphql::endpoint(state.clone())?;
@@ -68,16 +68,14 @@ pub async fn serve(config: Config) -> Result<()> {
         .route("/media/{id}/{version}/{profile}", get(http::dlna_media))
         .layer(middleware::from_fn(http::access::external))
         .with_state(state.clone());
-    if let Some(base) = state.base() {
-        crate::logging::record!(INFO, Service, "listening", device_url=%format!("{base}/device.xml"), "server listening");
-    } else {
-        crate::logging::record!(
-            INFO,
-            Service,
-            "listening",
-            port,
-            "server listening while waiting for a network address"
-        );
+    for addr in listeners {
+        if addr.ip().is_unspecified()
+            || matches!(addr.ip(), std::net::IpAddr::V6(ip) if ip.is_unicast_link_local())
+        {
+            crate::logging::record!(INFO, Service, "listening", address=%addr, "DLNA listener started");
+        } else {
+            crate::logging::record!(INFO, Service, "listening", address=%addr, device_url=%format!("{}/device.xml", net::base(addr)), "DLNA listener started");
+        }
     }
     let cleanup = async {
         let mut timer = tokio::time::interval(Duration::from_secs(15));
@@ -91,7 +89,7 @@ pub async fn serve(config: Config) -> Result<()> {
         }
     };
     let result = tokio::select! {
-        result = axum::serve(lan, public.into_make_service_with_connect_info::<SocketAddr>()) => result.map_err(Into::into),
+        result = net::serve(lan, public) => result,
         result = axum::serve(internal, private) => result.map_err(Into::into),
         result = scan::watch(state.catalog.clone(), (*state.config).clone(), state.status.clone()) => result,
         _ = changes.publish(state.catalog.clone(), sender) => Ok(()),

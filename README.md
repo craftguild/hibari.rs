@@ -30,8 +30,8 @@ Start the server in one terminal.
 ```
 
 In a second terminal, run `~/.local/bin/hibari ui`.
-Open http://127.0.0.1:8201 and select a track.
-Select **Admin** in the upper right to view the scan status, DLNA device URL and playlist address.
+Open the URL shown in the `UI listening` log and select a track.
+Select **Admin** in the upper right to view the scan status and DLNA endpoints.
 Press Ctrl-C in each terminal to stop the services.
 
 ## System requirements
@@ -39,10 +39,10 @@ Press Ctrl-C in each terminal to stop the services.
 Prebuilt binaries support macOS on Apple silicon and Linux x86_64 with glibc.
 The installer needs `curl` and either `shasum` or `sha256sum`.
 The executable needs a writable home directory and readable media directories.
-The server needs IPv4 and a private Unix socket.
+The server needs at least one of IPv4 and IPv6 and a private Unix socket.
 The UI uses a browser with audio or video playback support.
 No separate codec installation is required.
-The DLNA listener serves media without authentication. Restrict it to a trusted network.
+DLNA and playlists listen on loopback by default. They serve media without authentication when enabled on a LAN.
 
 ## Build requirements
 
@@ -64,6 +64,7 @@ make install PREFIX="$HOME/.local"
 The binary is at `target/<target-triple>/release/hibari`.
 
 Run `make check` for the Rust and browser tests, lint and size checks.
+The dual-stack network tests use both IPv4 and IPv6 loopback.
 Run `make acceptance` to exercise the selected binary with an isolated home directory and an empty executable search path.
 
 ## Usage
@@ -76,25 +77,42 @@ Run `make acceptance` to exercise the selected binary with an isolated home dire
 
 The first start creates `~/.config/hibari/config.toml`. The same directory holds `library.sqlite3`, the server lock and the private socket.
 Set only the values you want to change and restart the services.
+Keep shared settings above the service tables.
 
-| Setting | Default | Meaning |
+| Shared setting | Default | Meaning |
 | --- | --- | --- |
 | `directories` | Existing `~/Music` and `~/Movies` | Non-overlapping absolute paths to scan recursively. |
-| `bind` | `"0.0.0.0"` | DLNA listener on all IPv4 interfaces. Set the LAN IP to restrict it. |
-| `advertise` | Automatic | Reachable IPv4 address for device and media URLs. |
-| `dlna_name` | `"hibari"` | Non-blank, single-line name for the DLNA server and its root folder. |
-| `dlna_port` | `8200` | DLNA HTTP port. |
-| `ui_port` | `8201` | Web UI port on `127.0.0.1`. |
-| `discovery` | `true` | Advertise the server, answer SSDP searches and discover renderers. |
 | `scan_seconds` | `300` | Reconciliation interval in seconds, from 1 to 86400. |
 | `audio` | `"mp3"` | DLNA and Playlist audio format and initial browser preference. Use `"mp3"` at 192 kbps, `"opus"` at 128 kbps or `"original"`. |
-| `buffer_mib` | `256` | Server prefetch capacity per browser session, from 1 to 4096 MiB. |
+| `buffer_mib` | `256` | Server-side media buffer limit in MiB, from 1 to 4096. |
+
+| Setting in `[dlna]` | Default | Meaning |
+| --- | --- | --- |
+| `name` | `"hibari"` | Non-blank, single-line name for the DLNA server and its root folder. |
+| `bind` | Loopback | DLNA IP addresses. Use a list of local addresses, `"0.0.0.0"` for all IPv4 addresses or `"::"` for all IPv6 addresses. |
+| `port` | `8200` | DLNA HTTP port. |
+| `interfaces` | All eligible interfaces | Interface names to use for SSDP. The HTTP listener addresses come from `bind`. |
+| `discovery` | `true` | Advertise the server, answer SSDP searches and discover renderers. |
+
+| Setting in `[ui]` | Default | Meaning |
+| --- | --- | --- |
+| `bind` | Loopback | A list of loopback IP addresses for the Web UI. Use `["::1"]` for IPv6 only. |
+| `port` | `8201` | Web UI HTTP port. |
+
+Each listener uses the IP families of the addresses in its `bind` list.
+When `bind` is omitted, the service uses both `127.0.0.1` and `::1` where available.
+Every explicitly listed address must be available when the service starts.
 
 ```toml
 directories = ["/Volumes/Music", "/Volumes/Videos"]
-bind = "192.168.1.20"
-dlna_name = "Living Room"
 audio = "mp3"
+
+[dlna]
+bind = ["192.168.1.20"]
+name = "Living Room"
+
+[ui]
+port = 8201
 ```
 
 The server watches changes and periodically checks for missed events. A missing or empty directory removes its items from the library. An interrupted scan keeps the previous index. The next scan picks up files that return after a mount reconnects.
@@ -118,11 +136,15 @@ Start the server and open the Web UI to browse the folders after the first scan.
 
 ### DLNA and playlists
 
-With discovery enabled, use your DLNA client's UPnP browser to find the server by name on the local network.
-If your client supports manual registration, enter the **DLNA device URL** from Admin.
+To enable DLNA on your network, add your LAN address to `bind` in `[dlna]` and restart `hibari server`.
+Use `bind = ["0.0.0.0", "::"]` to listen on all IPv4 and IPv6 addresses.
+For IPv6 discovery with a specific bind, include the link-local address with its interface name, such as `"fe80::1234%en0"`.
+Restart the server if that interface is recreated.
+Use your DLNA client's UPnP browser to find the server by name on the local network.
+For manual registration, copy the **DLNA device URL** for an IPv4 or non-link-local IPv6 endpoint from Admin.
 For supported videos, the server offers the original video and a separate audio stream that the client can select.
 
-To open the library in a player that accepts M3U URLs, copy the **Playlist** address from Admin.
+Copy the **Playlist** address for the same endpoint to use it in a player that accepts M3U URLs.
 The Web UI also serves the playlist at `/library.m3u`.
 The playlist uses relative links to the same server. Audio uses the configured profile when supported. Video and unsupported audio use the original file.
 Reopen the playlist after changes to the library.
@@ -143,7 +165,7 @@ By default, hibari logs every HTTP request and application events at INFO or hig
 Dependencies log at WARN or higher.
 
 Each access record includes the TCP peer address and the full request line, including query parameters.
-For a local reverse proxy, the peer is `127.0.0.1`.
+For a local reverse proxy, the peer is `127.0.0.1` or `::1`.
 Keep the log files private because media URLs can include session and queue IDs.
 The access log omits authorization headers, cookies, request bodies and WebSocket messages.
 

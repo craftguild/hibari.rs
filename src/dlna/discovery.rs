@@ -1,232 +1,270 @@
-use super::{CONNECTION, DEVICE, DIRECTORY};
-use crate::{config::Config, server::App, updates::Changes};
-use anyhow::Result;
-use socket2::{Domain, Protocol, Socket, Type};
-use std::{
-    net::{Ipv4Addr, SocketAddrV4},
-    sync::{Arc, RwLock},
-    time::Duration,
-};
-use tokio::net::UdpSocket;
-
-const GROUP: Ipv4Addr = Ipv4Addr::new(239, 255, 255, 250);
-const PORT: u16 = 1900;
-const RENDERER: &str = "urn:schemas-upnp-org:device:MediaRenderer:1";
+mod messages;
+mod socket;
 
 #[cfg(test)]
 mod tests;
 
-#[derive(Clone)]
-pub(crate) struct Address {
-    ip: Arc<RwLock<Option<Ipv4Addr>>>,
-    port: u16,
-    changes: Changes,
-}
+use self::socket::{PORT, Packet, SsdpSocket};
+use super::addresses::{Addresses, DiscoveryLink};
+use crate::{
+    net::{Family, InterfaceAddress},
+    server::App,
+};
+use std::{io, time::Duration};
+use tokio::{
+    sync::watch,
+    time::{Instant, interval, sleep},
+};
 
-impl Address {
-    pub(crate) fn new(config: &Config, port: u16, changes: Changes) -> Self {
-        let ip = select_ip(config, probe).inspect_err(|error| {
-            crate::logging::record!(WARN, Discovery, "address_unavailable", reason=%error, "Waiting for a DLNA address");
-        });
-        Self {
-            ip: Arc::new(RwLock::new(ip.ok())),
-            port,
-            changes,
-        }
-    }
-
-    pub(crate) fn base(&self) -> Option<String> {
-        self.ip
-            .read()
-            .unwrap()
-            .map(|ip| format!("http://{ip}:{}", self.port))
-    }
-
-    fn publish(&self, ip: Option<Ipv4Addr>) {
-        let mut current = self.ip.write().unwrap();
-        if *current != ip {
-            *current = ip;
-            self.changes.mark();
-            if let Some(ip) = ip {
-                crate::logging::record!(INFO, Discovery, "address_available", device_url=%format!("http://{ip}:{}/device.xml", self.port), "DLNA address available");
-            }
-        }
-    }
-}
-
-fn probe() -> Result<Ipv4Addr> {
-    let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
-    socket.connect((GROUP, PORT))?;
-    let std::net::SocketAddr::V4(addr) = socket.local_addr()? else {
-        anyhow::bail!("IPv4 address required");
-    };
-    anyhow::ensure!(!addr.ip().is_unspecified(), "no advertising address");
-    Ok(*addr.ip())
-}
-
-fn select_ip(config: &Config, auto: impl FnOnce() -> Result<Ipv4Addr>) -> Result<Ipv4Addr> {
-    if let Some(ip) = config.advertise {
-        Ok(ip)
-    } else if !config.bind.is_unspecified() {
-        Ok(config.bind)
-    } else {
-        auto()
-    }
-}
+const RETRY: Duration = Duration::from_secs(1);
+const MAX_RETRY: Duration = Duration::from_secs(60);
+const ANNOUNCE: Duration = Duration::from_secs(600);
 
 pub async fn run(app: &App) {
-    supervise(&app.config, &app.address, probe, async |ip, delay| {
-        listen(app, ip, delay).await
-    })
-    .await;
-}
-
-async fn supervise(
-    config: &Config,
-    address: &Address,
-    mut auto: impl FnMut() -> Result<Ipv4Addr>,
-    mut attempt: impl AsyncFnMut(Ipv4Addr, &mut Duration) -> Result<()>,
-) {
-    let mut initial = *address.ip.read().unwrap();
-    let mut delay = Duration::from_secs(1);
-    if initial.is_none() {
-        tokio::time::sleep(delay).await;
-        delay *= 2;
-    }
-    loop {
-        let ip = initial
-            .take()
-            .map(Ok)
-            .unwrap_or_else(|| select_ip(config, &mut auto));
-        let result = match ip {
-            Ok(ip) => {
-                address.publish(Some(ip));
-                if !config.discovery {
-                    std::future::pending::<()>().await;
-                    return;
-                }
-                attempt(ip, &mut delay).await
-            }
-            Err(error) => {
-                address.publish(None);
-                Err(error)
-            }
-        };
-        if let Err(error) = result {
-            crate::logging::record!(WARN, Discovery, "retrying", reason=%error, retry_seconds=delay.as_secs(), "SSDP unavailable; retrying");
-        }
-        tokio::time::sleep(delay).await;
-        delay = (delay * 2).min(Duration::from_secs(60));
-    }
-}
-
-async fn listen(app: &App, ip: Ipv4Addr, delay: &mut Duration) -> Result<()> {
-    let raw = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
-    raw.set_reuse_address(true)?;
-    raw.set_reuse_port(true)?;
-    raw.bind(&SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, PORT).into())?;
-    raw.join_multicast_v4(&GROUP, &ip)?;
-    raw.set_multicast_if_v4(&ip)?;
-    raw.set_multicast_ttl_v4(2)?;
-    raw.set_nonblocking(true)?;
-    let socket = UdpSocket::from_std(raw.into())?;
-    let multicast = (GROUP, PORT);
-    let base = app.base().expect("address published before discovery");
-    let uuid = format!("uuid:{}", app.catalog.uuid);
-    let targets = ["upnp:rootdevice", &uuid, DEVICE, DIRECTORY, CONNECTION];
-    let mut timer = tokio::time::interval(Duration::from_secs(600));
-    let mut bytes = [0; 8192];
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(3))
-        .build()?;
-    loop {
-        tokio::select! {
-            _ = timer.tick() => {
-                advertise(&socket, multicast, &base, &uuid, &targets).await?;
-                *delay = Duration::from_secs(1);
-            }
-            packet = socket.recv_from(&mut bytes) => {
-                let (length,peer) = packet?;
-                let Ok(message) = std::str::from_utf8(&bytes[..length]) else { continue };
-                let header = |name: &str| message.lines().filter_map(|line| line.split_once(':')).find(|(k,_)| k.eq_ignore_ascii_case(name)).map_or("",|(_,v)| v.trim());
-                if message.starts_with("M-SEARCH ") && header("MAN").eq_ignore_ascii_case("\"ssdp:discover\"") {
-                    let st = header("ST");
-                    for target in targets {
-                        if st == "ssdp:all" || st == target {
-                            let data = announcement(&base,&uuid,target,false);
-                            socket.send_to(data.as_bytes(),peer).await?;
+    let (changes, links) = watch::channel(app.addresses.discovery_links(&app.config));
+    let refresh = async {
+        let mut timer = interval(Duration::from_secs(1));
+        let mut failed = false;
+        loop {
+            timer.tick().await;
+            match app.addresses.refresh() {
+                Ok(()) => {
+                    failed = false;
+                    let selected = app.addresses.discovery_links(&app.config);
+                    changes.send_if_modified(|prev| {
+                        if *prev == selected {
+                            return false;
                         }
-                    }
-                } else if header("ST").starts_with("urn:schemas-upnp-org:device:MediaRenderer:") || header("NT").starts_with("urn:schemas-upnp-org:device:MediaRenderer:") {
-                    let key = header("USN").to_owned();
-                    if key.is_empty() { continue; }
-                    if header("NTS") == "ssdp:byebye" { app.peers.remove(&key); continue; }
-                    let Some(url) = reqwest::Url::parse(header("LOCATION")).ok().filter(|url| url.scheme() == "http" && url.host_str() == Some(&peer.ip().to_string())) else { continue };
-                    let age = header("CACHE-CONTROL").split_once('=').and_then(|(_,s)| s.trim().parse().ok()).unwrap_or(1800u64).clamp(1,3600);
-                    let client = client.clone();
-                    let peers = app.peers.clone();
-                    tokio::spawn(async move {
-                        let name = renderer_name(client, url).await.unwrap_or_else(|| "MediaRenderer".into());
-                        peers.discovered(key,name,peer.ip().to_string(),Duration::from_secs(age));
+                        *prev = selected;
+                        true
                     });
                 }
+                Err(error) if !failed => {
+                    failed = true;
+                    crate::logging::record!(WARN, Discovery, "interfaces_unavailable", reason=%error, "Could not refresh DLNA addresses");
+                }
+                Err(_) => {}
+            }
+        }
+    };
+    tokio::join!(
+        refresh,
+        supervise(app, Family::Ipv4, links.clone()),
+        supervise(app, Family::Ipv6, links),
+    );
+}
+
+async fn supervise(app: &App, family: Family, mut links: watch::Receiver<Vec<DiscoveryLink>>) {
+    let mut delay = RETRY;
+    loop {
+        let selected = selected_links(&mut links, family);
+        if selected.is_empty() {
+            if links.changed().await.is_err() {
+                return;
+            }
+            delay = RETRY;
+            continue;
+        }
+        let start = Instant::now();
+        let result = match SsdpSocket::open(family, PORT) {
+            Ok(socket) => listen(app, family, socket, selected, &mut links).await,
+            Err(error) => Err(error),
+        };
+        match result {
+            Ok(()) => delay = RETRY,
+            Err(error) => {
+                if start.elapsed() >= MAX_RETRY {
+                    delay = RETRY;
+                }
+                crate::logging::record!(WARN, Discovery, "retrying", family=?family, reason=%error, retry_seconds=delay.as_secs(), "SSDP socket unavailable; retrying");
+                tokio::select! {
+                    _ = sleep(delay) => delay = (delay * 2).min(MAX_RETRY),
+                    result = links.changed() => {
+                        if result.is_err() {
+                            return;
+                        }
+                        delay = RETRY;
+                    }
+                }
             }
         }
     }
 }
 
-async fn advertise(
-    socket: &UdpSocket,
-    destination: (Ipv4Addr, u16),
-    base: &str,
-    uuid: &str,
-    targets: &[&str],
-) -> Result<()> {
-    for target in targets {
-        let message = announcement(base, uuid, target, true);
-        socket.send_to(message.as_bytes(), destination).await?;
+fn selected_links(
+    links: &mut watch::Receiver<Vec<DiscoveryLink>>,
+    family: Family,
+) -> Vec<DiscoveryLink> {
+    links
+        .borrow_and_update()
+        .iter()
+        .filter(|link| Family::of(link.primary.addr.ip()) == family)
+        .cloned()
+        .collect()
+}
+
+struct Membership {
+    link: DiscoveryLink,
+    joined: bool,
+    next: Instant,
+    retry: Duration,
+}
+
+impl Membership {
+    fn new(link: DiscoveryLink) -> Self {
+        Self {
+            link,
+            joined: false,
+            next: Instant::now(),
+            retry: RETRY,
+        }
     }
-    let search = format!(
-        "M-SEARCH * HTTP/1.1\r\nHOST: {GROUP}:{PORT}\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: {RENDERER}\r\n\r\n"
-    );
-    socket.send_to(search.as_bytes(), destination).await?;
+
+    async fn announce(&mut self, socket: &mut SsdpSocket, uuid: &str) {
+        let result = self.send(socket, uuid).await;
+        match result {
+            Ok(()) => {
+                self.next = Instant::now() + ANNOUNCE;
+                self.retry = RETRY;
+            }
+            Err(error) => {
+                crate::logging::record!(WARN, Discovery, "interface_retrying", interface=%self.link.primary.name, address=%self.link.primary.addr, retry_seconds=self.retry.as_secs(), reason=%error, "SSDP interface unavailable; retrying");
+                self.next = Instant::now() + self.retry;
+                self.retry = (self.retry * 2).min(MAX_RETRY);
+            }
+        }
+    }
+
+    async fn send(&mut self, socket: &mut SsdpSocket, uuid: &str) -> io::Result<()> {
+        if !self.joined {
+            socket.join(&self.link.primary)?;
+            self.joined = true;
+            crate::logging::record!(INFO, Discovery, "interface_joined", interface=%self.link.primary.name, address=%self.link.primary.addr, "SSDP interface joined");
+        }
+        let mut result = Ok(());
+        for address in self.link.advertisements() {
+            if let Err(error) = messages::advertise(socket, address, uuid, true).await {
+                result = Err(error);
+            }
+        }
+        result
+    }
+
+    async fn update(
+        &mut self,
+        socket: &mut SsdpSocket,
+        addresses: &Addresses,
+        link: DiscoveryLink,
+        uuid: &str,
+    ) {
+        if self.link == link {
+            return;
+        }
+        if self.joined {
+            for previous in self.link.advertisements().filter(|previous| {
+                !link
+                    .advertisements()
+                    .any(|entry| entry.addr == previous.addr)
+                    && addresses
+                        .unicast(previous.index, previous.addr.ip())
+                        .is_none()
+            }) {
+                let _ = messages::advertise(socket, previous, uuid, false).await;
+            }
+        }
+        self.link = link;
+        self.next = Instant::now();
+        self.retry = RETRY;
+    }
+}
+
+async fn reconcile(
+    socket: &mut SsdpSocket,
+    addresses: &Addresses,
+    memberships: &mut Vec<Membership>,
+    selected: Vec<DiscoveryLink>,
+    uuid: &str,
+) -> io::Result<()> {
+    let mut existing = std::mem::take(memberships);
+    // The socket and its selected links already belong to one IP family.
+    for link in selected {
+        let membership = match existing
+            .iter()
+            .position(|item| item.link.primary.index == link.primary.index)
+        {
+            Some(index) => {
+                let mut membership = existing.swap_remove(index);
+                membership.update(socket, addresses, link, uuid).await;
+                membership
+            }
+            None => Membership::new(link),
+        };
+        memberships.push(membership);
+    }
+    for membership in existing.iter().filter(|entry| entry.joined) {
+        for address in membership.link.advertisements() {
+            let _ = messages::advertise(socket, address, uuid, false).await;
+        }
+        if let Err(error) = socket.leave(&membership.link.primary) {
+            crate::logging::record!(DEBUG, Discovery, "interface_leave_failed", interface=%membership.link.primary.name, reason=%error, "Could not leave SSDP interface");
+            return Err(error);
+        }
+        crate::logging::record!(INFO, Discovery, "interface_left", interface=%membership.link.primary.name, address=%membership.link.primary.addr, "SSDP interface left");
+    }
     Ok(())
 }
 
-fn announcement(base: &str, uuid: &str, target: &str, notify: bool) -> String {
-    let usn = if target == uuid {
-        uuid.to_owned()
-    } else {
-        format!("{uuid}::{target}")
-    };
-    let first = if notify {
-        format!("NOTIFY * HTTP/1.1\r\nHOST: {GROUP}:{PORT}\r\nNT: {target}\r\nNTS: ssdp:alive")
-    } else {
-        format!("HTTP/1.1 200 OK\r\nEXT:\r\nST: {target}")
-    };
-    format!(
-        "{first}\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: {}/device.xml\r\nSERVER: {}/1.0 UPnP/1.0 hibari/{}\r\nUSN: {usn}\r\n\r\n",
-        base,
-        std::env::consts::OS,
-        env!("CARGO_PKG_VERSION")
-    )
+async fn listen(
+    app: &App,
+    family: Family,
+    mut socket: SsdpSocket,
+    selected: Vec<DiscoveryLink>,
+    links: &mut watch::Receiver<Vec<DiscoveryLink>>,
+) -> io::Result<()> {
+    let uuid = format!("uuid:{}", app.catalog.uuid);
+    let mut memberships: Vec<_> = selected.into_iter().map(Membership::new).collect();
+    let mut bytes = [0; 8192];
+    loop {
+        let Some(next) = memberships.iter().map(|membership| membership.next).min() else {
+            return Ok(());
+        };
+        tokio::select! {
+            _ = tokio::time::sleep_until(next) => {
+                for membership in memberships.iter_mut().filter(|item| item.next <= Instant::now()) {
+                    membership.announce(&mut socket, &uuid).await;
+                }
+            }
+            change = links.changed() => {
+                let selected = if change.is_ok() { selected_links(links, family) } else { Vec::new() };
+                reconcile(&mut socket, &app.addresses, &mut memberships, selected, &uuid).await?;
+            }
+            packet = socket.receive(&mut bytes) => {
+                if let Some(packet) = packet?
+                    && let Some(link) = incoming_link(&app.addresses, &memberships, &packet)
+                {
+                    messages::receive(app, &mut socket, &link, &uuid, packet.peer, &bytes[..packet.len]).await;
+                }
+            }
+        }
+    }
 }
 
-async fn renderer_name(client: reqwest::Client, url: reqwest::Url) -> Option<String> {
-    let mut response = client.get(url).send().await.ok()?.error_for_status().ok()?;
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.ok()? {
-        if bytes.len() + chunk.len() > 65536 {
-            return None;
-        }
-        bytes.extend_from_slice(&chunk);
+fn incoming_link(
+    addresses: &Addresses,
+    memberships: &[Membership],
+    packet: &Packet,
+) -> Option<InterfaceAddress> {
+    let membership = memberships.iter().find(|item| {
+        item.joined
+            && item.link.primary.index == packet.interface
+            && Family::of(item.link.primary.addr.ip()) == Family::of(packet.destination)
+    })?;
+    if packet.destination == SsdpSocket::multicast(&membership.link.primary).ip() {
+        return Some(
+            addresses
+                .multicast_reply(packet.interface, packet.peer.ip())
+                .unwrap_or_else(|| membership.link.primary.clone()),
+        );
     }
-    let document = roxmltree::Document::parse(std::str::from_utf8(&bytes).ok()?).ok()?;
-    document
-        .descendants()
-        .find(|node| node.has_tag_name("friendlyName"))?
-        .text()
-        .map(str::to_string)
+    addresses.unicast(packet.interface, packet.destination)
 }

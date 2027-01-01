@@ -1,6 +1,7 @@
 use crate::{
     config::Config,
     http::access::{self, REQUEST_ID, RequestId},
+    net,
     server::shutdown,
 };
 use anyhow::Result;
@@ -13,7 +14,6 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use std::net::{Ipv4Addr, SocketAddr};
 
 mod socket;
 
@@ -23,11 +23,15 @@ pub async fn serve(config: Config) -> Result<()> {
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
-    let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, config.ui_port)).await?;
+    let listeners = net::listen(net::ui_bindings(&config.ui)?, config.ui.port)?;
+    let addresses = listeners
+        .iter()
+        .map(tokio::net::TcpListener::local_addr)
+        .collect::<std::io::Result<Vec<_>>>()?;
     let (stop, shutdown_rx) = tokio::sync::watch::channel(false);
     let relay = socket::Relay {
         client,
-        port: listener.local_addr()?.port(),
+        addresses: addresses.clone().into(),
         socket: config.socket(),
         shutdown: shutdown_rx,
     };
@@ -93,9 +97,11 @@ pub async fn serve(config: Config) -> Result<()> {
         .route("/media/{id}/{version}/{profile}", get(proxy))
         .layer(middleware::from_fn(access::external))
         .with_state(relay);
-    crate::logging::record!(INFO, Service, "listening", url=%format!("http://{}", listener.local_addr()?), "UI listening");
+    for addr in addresses {
+        crate::logging::record!(INFO, Service, "listening", url=%net::base(addr), "UI listening");
+    }
     let result = tokio::select! {
-        result = axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()) => result.map_err(Into::into),
+        result = net::serve(listeners, app) => result,
         result = shutdown() => result,
     };
     stop.send_replace(true);
@@ -139,7 +145,7 @@ async fn proxy(
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if parts.uri.path() == "/graphql" && !socket::allowed(&parts.headers, relay.port, false) {
+    if parts.uri.path() == "/graphql" && !socket::allowed(&parts.headers, &relay.addresses, false) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let mut request = relay

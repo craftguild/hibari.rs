@@ -71,10 +71,10 @@ function AdminDetails({ status }: { status: Status }) {
         </ul>
       </Section>
       <Section icon={Link2} title="DLNA device URL">
-        <code id="device" className="block text-violet-700 select-all">{status.device ?? "Unavailable"}</code>
+        <EndpointUrls endpoints={status.dlnaEndpoints} field="device" />
       </Section>
       <Section icon={Link2} title="Playlist">
-        <code className="block text-violet-700 select-all">{status.playlist ?? "Unavailable"}</code>
+        <EndpointUrls endpoints={status.dlnaEndpoints} field="playlist" />
       </Section>
       <Section icon={MonitorPlay} title="Browser sessions">
         <ul id="sessions" className="divide-y divide-slate-100">
@@ -107,5 +107,28 @@ function AdminDetails({ status }: { status: Status }) {
         </ul>
       </Section>
     </>
+  );
+}
+
+
+function EndpointUrls({ endpoints, field }: {
+  endpoints: Status["dlnaEndpoints"];
+  field: "device" | "playlist";
+}) {
+  const visible = endpoints.filter(endpoint => field === "device" || endpoint.playlist !== null);
+  if (!visible.length) return <p className="text-slate-500">Unavailable</p>;
+  return (
+    <ul id={field === "device" ? "device" : undefined} className="space-y-1">
+      {visible.map(endpoint => {
+        const url = endpoint[field];
+        return (
+          <li key={`${endpoint.interface}/${endpoint.address}`}>
+            {url
+              ? <code className="block break-all text-violet-700 select-all">{url}</code>
+              : <span className="text-slate-500">{endpoint.address} · {endpoint.interface} · Link-local</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

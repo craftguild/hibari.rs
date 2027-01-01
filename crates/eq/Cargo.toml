@@ -1,0 +1,9 @@
+[package]
+name = "hibari-eq"
+description = "Ten-band equalization and listening presets for decoded PCM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+license.workspace = true

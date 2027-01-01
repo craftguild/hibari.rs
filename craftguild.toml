@@ -1,0 +1,237 @@
+schema_version = 2
+standards_version = "0.1.0"
+rust_output_layout = "standard"
+
+[[artifacts]]
+id = "eq-wasm"
+project = "hibari.rs"
+command = "hibari-eq-wasm"
+kind = "rust"
+manifest = "Cargo.toml"
+lockfile = "Cargo.lock"
+package = "hibari-eq-wasm"
+target = "wasm32-unknown-unknown"
+[artifacts.build]
+toolchain = "1.95.0"
+[artifacts.build.library]
+name = "hibari_eq_wasm"
+formats = ["cdylib"]
+
+[[artifacts]]
+id = "hibari"
+project = "hibari.rs"
+command = "hibari"
+kind = "rust"
+manifest = "Cargo.toml"
+lockfile = "Cargo.lock"
+package = "hibari"
+inputs = ["rust-toolchain.toml", ".cargo/config.toml", "package.json", "package-lock.json", "tsconfig.json", "scripts/assets.mjs", "codegen.mjs", "scripts/codegen.mjs", "chigiri.toml"]
+input_dirs = ["assets", "web", "graphql", "generated/hibari"]
+supplemental = "assets/supplemental.json"
+[artifacts.build]
+toolchain = "1.95.0"
+dependencies = ["eq-wasm"]
+[artifacts.bundle]
+root = "."
+lockfile = "package-lock.json"
+metafile = ".craftguild/web-metafile.json"
+directory = ".generated"
+command = ["npm", "run", "build"]
+
+[[releases]]
+id = "hibari"
+initial_version = "0.1.0"
+tag_prefix = "v"
+notes = "docs/releases"
+paths = ["Cargo.toml", "Cargo.lock", "crates", "src", "build.rs", "web", "assets", "tests", "docs", "README.md", "Makefile", "craftguild.toml", "rust-toolchain.toml", ".cargo", "scripts", "package.json", "package-lock.json", "tsconfig.json", "eslint.config.js", "playwright.config.js", "graphql", "generated/hibari", "tools", "chigiri.toml", "codegen.mjs"]
+[[releases.cargo]]
+manifest = "Cargo.toml"
+lockfile = "Cargo.lock"
+workspace = true
+packages = ["hibari", "hibari-eq", "hibari-eq-wasm", "hibari-contract-tools"]
+[[releases.npm]]
+manifest = "package.json"
+lockfile = "package-lock.json"
+
+[[installers]]
+artifact = "hibari"
+repository = "craftguild/hibari.rs"
+release_group = "hibari"
+transport = "curl"
+output = "scripts/install.sh"
+
+[[policies]]
+kind = "publication"
+repository = "craftguild/hibari.rs"
+manifest = "Cargo.toml"
+npm_lockfiles = ["package-lock.json"]
+
+[[policies]]
+kind = "sea-orm"
+manifest = "Cargo.toml"
+sources = ["src/**/*.rs", "tests/**/*.rs"]
+allowed_packages = ["hibari"]
+
+[[generated]]
+owner = "hibari-contract"
+manifest = ".craftguild/hibari-ownership.json"
+output_root = "generated/hibari"
+reproduce = ["cargo", "run", "--locked", "--quiet", "-p", "hibari-contract-tools", "--", "reproduce", "{output}"]
+rust_size_exception = true
+
+[[generated]]
+owner = "hibari-web-contract"
+manifest = ".craftguild/web-ownership.json"
+output_root = "web/generated/hibari"
+reproduce = ["node", "scripts/codegen.mjs", "reproduce", "{output}"]
+
+[[sources]]
+pattern = "graphql/**"
+role = "implementation"
+reason = "Canonical GraphQL schema for the private Web API"
+[[sources]]
+pattern = "generated/hibari/**/*.rs"
+role = "generated"
+reason = "Chigiri ABI 8 contract with source ownership and reproduction"
+[[sources]]
+pattern = "web/generated/hibari/**/*.ts"
+role = "generated"
+reason = "GraphQL operation types and SDK with source ownership and reproduction"
+[[sources]]
+pattern = "tools/**"
+role = "implementation"
+reason = "Contract verification and isolated reproduction"
+[[sources]]
+pattern = "codegen.mjs"
+role = "implementation"
+reason = "TypeScript operation generation"
+[[sources]]
+pattern = "crates/*/src/**"
+role = "implementation"
+reason = "Portable PCM equalizer and WebAssembly adapter"
+[[sources]]
+pattern = "crates/*/build.rs"
+role = "implementation"
+reason = "WebAssembly artifact identity and SBOM embedding"
+[[sources]]
+pattern = "crates/*/tests/**"
+role = "test"
+reason = "Synthetic PCM and equalizer response tests"
+[[sources]]
+pattern = "src/**"
+role = "implementation"
+reason = "Server, indexing, protocol, playback and local UI service"
+[[sources]]
+pattern = "build.rs"
+role = "implementation"
+reason = "Build identity and SBOM verification"
+[[sources]]
+pattern = "web/{ui,graphql}/**"
+role = "implementation"
+reason = "React player, shared controls, administration, Tailwind source and media worker"
+[[sources]]
+pattern = "web/*"
+role = "implementation"
+reason = "Browser entry points and media playback"
+[[sources]]
+pattern = "*.config.js"
+role = "implementation"
+reason = "Browser test and JavaScript lint configuration"
+[[sources]]
+pattern = "Makefile"
+role = "implementation"
+reason = "Pinned engine entry and dependency setup"
+[[sources]]
+pattern = ".github/workflows/**"
+role = "implementation"
+reason = "Native qualification and release asset packaging"
+[[sources]]
+pattern = "scripts/**"
+role = "implementation"
+reason = "Build, contract generation, artifact acceptance and the engine-generated installer"
+[[sources]]
+pattern = "standards/**"
+role = "implementation"
+reason = "Pinned engine verification and dispatch"
+[[sources]]
+pattern = "tests/*.rs"
+role = "test"
+reason = "Rust catalog, codec, protocol and artifact tests"
+[[sources]]
+pattern = "tests/ui/**"
+role = "test"
+reason = "Playwright browser acceptance"
+[[sources]]
+pattern = "tests/common/**"
+role = "test-helper"
+reason = "Synthetic audio generation and isolated process setup"
+[[sources]]
+pattern = "tests/fixtures/**"
+role = "fixture"
+reason = "Small silent audio and black-frame video files for decoding tests"
+[[sources]]
+pattern = "docs/**"
+role = "documentation"
+reason = "Design overview and architecture decisions"
+[[sources]]
+pattern = ".agents/**"
+role = "documentation"
+reason = "Repository skill instructions"
+[[sources]]
+pattern = ".beads/config.yaml"
+role = "implementation"
+reason = "Beads workspace configuration for local task tracking"
+[[sources]]
+pattern = ".beads/hooks/**"
+role = "vendored"
+reason = "Git hooks installed and maintained by Beads 1.3.1"
+
+[[adapters]]
+language = "rust"
+test = ["cargo", "test", "--locked", "--release", "--workspace", "--exclude", "hibari-eq-wasm"]
+format = ["cargo", "fmt", "--all", "--check"]
+lint = ["cargo", "clippy", "--locked", "--release", "--workspace", "--exclude", "hibari-eq-wasm", "--all-targets", "--", "-D", "warnings"]
+[[adapters]]
+language = "npm"
+test = ["npm", "test"]
+typecheck = ["npm", "run", "typecheck"]
+lint = ["npm", "run", "lint"]
+
+[[operations]]
+name = "test"
+artifact = "hibari"
+build = ["hibari"]
+[[operations]]
+name = "check"
+artifact = "hibari"
+build = ["hibari"]
+[[operations.hooks]]
+id = "contract-ownership"
+stage = "prepare"
+argv = ["cargo", "run", "--locked", "--quiet", "-p", "hibari-contract-tools", "--", "ownership"]
+inputs = ["chigiri.toml"]
+input_dirs = ["graphql", "generated/hibari"]
+outputs = [".craftguild/hibari-ownership.json"]
+[[operations.hooks]]
+id = "web-contract-ownership"
+stage = "prepare"
+argv = ["node", "scripts/codegen.mjs", "ownership"]
+inputs = ["package.json", "package-lock.json", "codegen.mjs", "scripts/codegen.mjs"]
+input_dirs = ["graphql", "web/graphql", "web/generated/hibari"]
+outputs = [".craftguild/web-ownership.json"]
+[[operations]]
+name = "acceptance"
+artifact = "hibari"
+build = ["hibari"]
+
+[[commands]]
+id = "eq-wasm-lint"
+phase = "check"
+purpose = "Check the equalizer adapter on the WebAssembly target"
+argv = ["cargo", "clippy", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "hibari-eq-wasm", "--", "-D", "warnings"]
+
+[[commands]]
+id = "artifact"
+phase = "acceptance"
+purpose = "Exercise the selected binary, embedded assets, SBOM and FLAC conversion without external tools"
+argv = ["sh", "scripts/artifact-acceptance.sh"]

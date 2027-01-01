@@ -1,0 +1,95 @@
+fragment Track on Item {
+  id version title artist album audio video mime bytes durationMs convertible hasCover
+}
+
+fragment QueueEntry on Entry {
+  index occurrence item { ...Track } profile url mime size bitrate video
+}
+
+fragment PlaybackWindow on Playback {
+  id count canShuffle index
+  current { ...QueueEntry }
+  previous { ...QueueEntry }
+  next { ...QueueEntry }
+  prefixes { index bytes entry { ...QueueEntry } }
+}
+
+fragment Navigation on NavigationPage {
+  revision total nodes { id name hasChildren }
+}
+
+query Library($input: LibraryInput!) {
+  library(input: $input) { revision total page items { ...Track } }
+}
+
+query Folders($parent: String, $page: Int!) {
+  folders(parent: $parent, page: $page) { ...Navigation }
+}
+
+query Artists($page: Int!) {
+  artists(page: $page) { ...Navigation }
+}
+
+query Status {
+  status {
+    device playlist revision defaultProfile count bytes
+    sources { root state count }
+    sessions { session title state buffered limit prepared index count firstMs skipMs stalls stallMs }
+    peers { name address role active }
+    traffic { dlnaFirstMs }
+  }
+}
+
+query Playback($session: ID!, $queue: ID!) {
+  playback(session: $session, queue: $queue) { ...PlaybackWindow }
+}
+
+query QueuePage($input: QueueRef!, $after: ID) {
+  queuePage(input: $input, after: $after) {
+    items { occurrence manual item { ...Track } }
+    next
+  }
+}
+
+mutation Enqueue($input: QueueRef!, $id: ID!, $version: String!) {
+  enqueue(input: $input, id: $id, version: $version) { ...PlaybackWindow }
+}
+
+mutation EnqueueGroup($input: QueueRef!, $revision: String!, $selection: LibraryInput!) {
+  enqueueGroup(input: $input, revision: $revision, selection: $selection) { ...PlaybackWindow }
+}
+
+mutation RemoveFromQueue($input: QueueRef!, $occurrence: ID!) {
+  removeFromQueue(input: $input, occurrence: $occurrence) { ...PlaybackWindow }
+}
+
+mutation JumpToQueueEntry($input: QueueRef!, $occurrence: ID!) {
+  jumpToQueueEntry(input: $input, occurrence: $occurrence) { ...PlaybackWindow }
+}
+
+query TrackInformation($id: ID!, $version: String!) {
+  trackInformation(id: $id, version: $version) {
+    available albumArtist year genre trackNumber discNumber
+    sampleRate bitDepth channels width height
+  }
+}
+
+mutation OpenQueue($input: OpenQueueInput!) {
+  openQueue(input: $input) { ...PlaybackWindow }
+}
+
+mutation ConfigurePlayback($input: ConfigurePlaybackInput!) {
+  configurePlayback(input: $input) { ...PlaybackWindow }
+}
+
+mutation UpdatePlayback($input: PlaybackUpdate!) {
+  updatePlayback(input: $input) { ...PlaybackWindow }
+}
+
+mutation CloseSession($session: ID!, $queue: ID!) {
+  closeSession(session: $session, queue: $queue)
+}
+
+subscription Updates {
+  updates { revision statusRevision }
+}

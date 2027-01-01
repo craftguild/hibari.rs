@@ -1,0 +1,13 @@
+[package]
+name = "hibari-contract-tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+chigiri_codegen = { git = "https://github.com/craftguild/chigiri.rs", rev = "1d82bfc814f8b9c8ffb9d7d21b9816fd54b41b4c", version = "=0.2.1" }
+serde_json = "1"
+sha2 = "0.10"

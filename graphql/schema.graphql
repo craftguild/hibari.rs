@@ -1,0 +1,275 @@
+type Query {
+  library(input: LibraryInput!): LibraryPage!
+  folders(parent: String, page: Int!): NavigationPage!
+  artists(page: Int!): NavigationPage!
+  status: Status!
+  playback(session: ID!, queue: ID!): Playback!
+  queuePage(input: QueueRef!, after: ID): QueuePage!
+  trackInformation(id: ID!, version: String!): TrackInformation!
+}
+
+type Mutation {
+  openQueue(input: OpenQueueInput!): Playback!
+  configurePlayback(input: ConfigurePlaybackInput!): Playback!
+  updatePlayback(input: PlaybackUpdate!): Playback!
+  closeSession(session: ID!, queue: ID!): Boolean!
+  enqueue(input: QueueRef!, id: ID!, version: String!): Playback!
+  enqueueGroup(input: QueueRef!, revision: String!, selection: LibraryInput!): Playback!
+  removeFromQueue(input: QueueRef!, occurrence: ID!): Playback!
+  jumpToQueueEntry(input: QueueRef!, occurrence: ID!): Playback!
+}
+
+type Subscription {
+  updates: Updates!
+}
+
+enum AudioFormat {
+  MP3
+  OPUS
+  ORIGINAL
+}
+
+enum BitrateMode {
+  FIXED
+  VARIABLE
+}
+
+enum PlaybackState {
+  READY
+  PLAYING
+  PAUSED
+  STOPPED
+  ENDED
+  FAILED
+}
+
+enum StartReason {
+  INITIAL
+  SKIP
+  AUTOMATIC
+  RECONFIGURE
+}
+
+input AudioInput {
+  format: AudioFormat!
+  mode: BitrateMode
+  value: Int
+}
+
+enum LibrarySortKey {
+  TITLE
+  ALBUM
+  ARTIST
+  DURATION
+}
+
+enum LibrarySortDirection {
+  ASC
+  DESC
+}
+
+input LibrarySortInput {
+  key: LibrarySortKey!
+  direction: LibrarySortDirection!
+}
+
+input LibraryInput {
+  search: String!
+  folder: String
+  artist: String
+  musicOnly: Boolean!
+  page: Int!
+  sort: LibrarySortInput
+}
+
+input OpenQueueInput {
+  session: ID!
+  revision: String!
+  selection: LibraryInput!
+  selected: ID
+  shuffle: Boolean!
+  audio: AudioInput!
+}
+
+input ConfigurePlaybackInput {
+  session: ID!
+  queue: ID!
+  index: Int
+  occurrence: ID!
+  shuffle: Boolean!
+  musicOnly: Boolean!
+  audio: AudioInput!
+}
+
+input AttemptInput {
+  id: String!
+  reason: StartReason!
+  startMs: String
+  stalls: String!
+  stallMs: String!
+}
+
+input PlaybackUpdate {
+  session: ID!
+  queue: ID!
+  index: Int
+  occurrence: ID!
+  state: PlaybackState!
+  sequence: String!
+  repeatAll: Boolean!
+  repeatOne: Boolean!
+  crossfadeSeconds: Int
+  positionMs: String!
+  durationMs: String
+  aheadMs: String!
+  seeking: Boolean!
+  waiting: Boolean!
+  attempt: AttemptInput
+}
+
+type LibraryPage {
+  revision: String!
+  total: Int!
+  page: Int!
+  items: [Item!]!
+}
+
+type NavigationPage {
+  revision: String!
+  total: Int!
+  nodes: [NavigationNode!]!
+}
+
+type NavigationNode {
+  id: String!
+  name: String!
+  hasChildren: Boolean!
+}
+
+type Item {
+  id: ID!
+  version: String!
+  title: String!
+  artist: String!
+  album: String!
+  folder: String!
+  audio: String!
+  video: String!
+  mime: String!
+  bytes: String!
+  durationMs: String!
+  convertible: Boolean!
+  hasCover: Boolean
+}
+
+input QueueRef {
+  session: ID!
+  queue: ID!
+  current: ID!
+}
+
+type QueuePage {
+  items: [QueueRow!]!
+  next: ID
+}
+
+type QueueRow {
+  occurrence: ID!
+  manual: Boolean!
+  item: Item!
+}
+
+type TrackInformation {
+  available: Boolean!
+  albumArtist: String
+  year: String
+  genre: String
+  trackNumber: String
+  discNumber: String
+  sampleRate: Int
+  bitDepth: Int
+  channels: Int
+  width: Int
+  height: Int
+}
+
+type Playback {
+  id: ID!
+  count: Int!
+  canShuffle: Boolean!
+  index: Int
+  current: Entry!
+  previous: Entry
+  next: Entry
+  prefixes: [Prefix!]!
+}
+
+type Entry {
+  index: Int
+  occurrence: ID!
+  item: Item!
+  profile: String!
+  url: String!
+  mime: String!
+  size: String
+  bitrate: Int
+  video: Boolean!
+}
+
+type Prefix {
+  index: Int!
+  bytes: String!
+  entry: Entry!
+}
+
+type Updates {
+  revision: String!
+  statusRevision: String!
+}
+
+type Status {
+  device: String
+  playlist: String
+  revision: String!
+  defaultProfile: String!
+  count: Int!
+  bytes: String!
+  sources: [Source!]!
+  sessions: [Session!]!
+  peers: [Peer!]!
+  traffic: Traffic!
+}
+
+type Source {
+  root: String!
+  state: String!
+  count: Int!
+}
+
+type Session {
+  session: ID!
+  title: String!
+  state: PlaybackState!
+  buffered: String!
+  limit: String!
+  prepared: Int!
+  index: Int
+  count: Int!
+  firstMs: String
+  skipMs: String
+  stalls: String!
+  stallMs: String!
+}
+
+type Peer {
+  name: String!
+  address: String!
+  role: String!
+  active: Int!
+}
+
+type Traffic {
+  read: String!
+  delivered: String!
+  dlnaFirstMs: String
+}

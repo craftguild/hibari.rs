@@ -1,0 +1,4 @@
+hibari.rs codec notices
+
+The executable includes LAME 4.0 through mp3lame-encoder 0.3.0 and mp3lame-sys 0.2.0 under LGPL-3.0, and Opus through opus 0.3.1 and audiopus_sys 0.2.2.
+The component notices and license texts follow. See README.md for exact sources and rebuilding instructions.

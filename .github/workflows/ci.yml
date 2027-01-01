@@ -1,0 +1,100 @@
+name: Native qualification
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      installer_version:
+        description: Published version to install and uninstall
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    if: inputs.installer_version == ''
+    name: Native ${{ matrix.target }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+            timeout: 30
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            timeout: 45
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare native and WebAssembly build tools
+        shell: bash
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+          test "$(rustc -vV | sed -n 's/^host: //p')" = "${{ matrix.target }}"
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --only-binary=:all: cmake==3.31.10
+          cargo install tokei --version 15.0.0 --locked --root "$RUNNER_TEMP/tools"
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned dependencies and Chromium
+        run: make setup
+      - name: Prepare Linux browser libraries
+        if: runner.os == 'Linux'
+        run: npx playwright install-deps chromium
+      - name: Verify the source and executable
+        run: |
+          make check
+          make acceptance
+          test -z "$(git status --porcelain)"
+      - name: Package the tested release
+        if: github.ref_type == 'tag'
+        run: |
+          make package PACKAGE_ARGS="--group hibari --output '$RUNNER_TEMP/assets'"
+          cd "$RUNNER_TEMP/assets"
+          binary="hibari-$GITHUB_REF_NAME-${{ matrix.target }}"
+          "./$binary" --version
+          "./$binary" sbom | cmp - "$binary.bom.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: native-${{ matrix.target }}-${{ github.sha }}
+          path: ${{ runner.temp }}/assets/
+          retention-days: 1
+          if-no-files-found: error
+
+  installer:
+    if: github.event_name == 'workflow_dispatch' && inputs.installer_version != ''
+    name: Installer ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    steps:
+      - name: Check the published installer in a temporary directory
+        env:
+          VERSION: ${{ inputs.installer_version }}
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/bin"
+          curl -fsSL "https://raw.githubusercontent.com/craftguild/hibari.rs/v$VERSION/scripts/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "$VERSION" --bindir "$destination"
+          "$destination/hibari" --version
+          "$destination/hibari" sbom > "$RUNNER_TEMP/installed.bom.json"
+          sh "$RUNNER_TEMP/install.sh" --uninstall --bindir "$destination"
+          test ! -e "$destination/hibari"

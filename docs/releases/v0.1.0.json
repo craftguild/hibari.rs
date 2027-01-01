@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "group": "hibari",
+  "config_hash": "74a5c1512839745365bb6448fa517e0d965374bbc98edf72b585872886bf24cb",
+  "head": "9aad498491e9c49611b14556be85ecf60bc2aa75",
+  "base": null,
+  "current": "0.1.0",
+  "next": "0.1.0",
+  "tag": "v0.1.0",
+  "bump": "none",
+  "mode": "normal",
+  "prepared": false,
+  "receipt_path": "docs/releases/v0.1.0.json",
+  "notes": "# v0.1.0\n\nGroup: `hibari`\n\nCompare: `repository root (initial release)` → `9aad498491e9c49611b14556be85ecf60bc2aa75`\n\n## Changes\n\n- feat: initial import (9aad498491e9c49611b14556be85ecf60bc2aa75)\n",
+  "changes": [
+    {
+      "path": "docs/releases/v0.1.0.md",
+      "before": null,
+      "after": "7c754ba7c1d13259eff28bbe1292d3d087ea1c9f460a5bd451dcddf1b49f7a81"
+    }
+  ]
+}

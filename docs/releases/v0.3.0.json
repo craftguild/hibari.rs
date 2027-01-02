@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "group": "hibari",
+  "config_hash": "74a5c1512839745365bb6448fa517e0d965374bbc98edf72b585872886bf24cb",
+  "head": "d7aafaaff3781faad20f7dbff3cccae339ab4ef7",
+  "base": "v0.2.0",
+  "current": "0.2.0",
+  "next": "0.3.0",
+  "tag": "v0.3.0",
+  "bump": "minor",
+  "mode": "normal",
+  "prepared": false,
+  "receipt_path": "docs/releases/v0.3.0.json",
+  "notes": "# v0.3.0\n\nGroup: `hibari`\n\nCompare: `v0.2.0` → `d7aafaaff3781faad20f7dbff3cccae339ab4ef7`\n\n## Changes\n\n- feat: add immediate playback for DLNA and playlists (d7aafaaff3781faad20f7dbff3cccae339ab4ef7)\n",
+  "changes": [
+    {
+      "path": "Cargo.toml",
+      "before": "8fbd230a90b1deae501701c9934b490df575dddd6c5c13fc0ab76850c2d09a71",
+      "after": "e555d5d3c82546ea1d98538de8eafbf5466c0d2ad017892a59f765dfb8515e71"
+    },
+    {
+      "path": "Cargo.lock",
+      "before": "71a8eeba6940b744e6bc015d4c5b9aa153bda07fafd92242c14bb8822eaea3aa",
+      "after": "910597e6cb0a11d8cbdf85647af6bdeef29b905d01bf3faf759c22b795d52145"
+    },
+    {
+      "path": "package.json",
+      "before": "cf70e851e2d0842c433fda639eb75a717c2ff2fba884ef786e237d3cb0c87de1",
+      "after": "192d22becf03878cbb2300954b4a6f7a153fa663d7c411985efb191244bbd4d0"
+    },
+    {
+      "path": "package-lock.json",
+      "before": "0cdc34668a9864371e390cfd58af584b50c06e8533c3072a8af50a64f546375f",
+      "after": "e79dd756c00d4892549c3de70b5907393ccd8d4f56ef4028745363e5ab0ec491"
+    },
+    {
+      "path": "docs/releases/v0.3.0.md",
+      "before": null,
+      "after": "943d7d46cbe89819db1ba85e748fc1edf69344c3869a05a1934065fb1109bb7c"
+    }
+  ]
+}

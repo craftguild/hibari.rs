@@ -4,7 +4,11 @@ use std::{fs, path::Path, time::Duration};
 use tokio_tungstenite::{connect_async, tungstenite::client::IntoClientRequest};
 use uuid::Uuid;
 
-async fn collect(server: &Server, count: usize, matches: impl Fn(&Value) -> bool) -> Vec<Value> {
+pub(super) async fn collect(
+    server: &Server,
+    count: usize,
+    matches: impl Fn(&Value) -> bool,
+) -> Vec<Value> {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let rows: Vec<_> = server
@@ -229,7 +233,8 @@ async fn media_requests_share_a_conversion_and_restarts_receive_new_ids() {
         .await
         .unwrap();
     assert_eq!(tail, full.slice(full.len() - 1000..));
-    let opus = format!("{}{path}/opus?seekable=true", server.ui);
+    let seek = format!("/player{path}/opus?seekable=true");
+    let opus = format!("{}{seek}", server.ui);
     for attempt in 0..2 {
         let response = client
             .get(&opus)
@@ -276,7 +281,7 @@ async fn media_requests_share_a_conversion_and_restarts_receive_new_ids() {
     assert_eq!(tail["body_bytes_sent"], 1000);
     let opus = access
         .iter()
-        .filter(|row| row["request"] == format!("GET {path}/opus?seekable=true HTTP/1.1"));
+        .filter(|row| row["request"] == format!("GET {seek} HTTP/1.1"));
     assert_eq!(opus.filter(|row| row["component"] == "ui").count(), 2);
     let direct = access
         .iter()
@@ -347,7 +352,7 @@ async fn prefetch_links_the_queue_and_prefix_request_without_logging_cache_relea
     assert!(ready["prepared_bytes"].as_u64().unwrap() > 1000);
     let item = &library["items"][1];
     let path = format!(
-        "/media/{}/{}/mp3?session={session}&queue={}&index=1",
+        "/player/media/{}/{}/mp3?session={session}&queue={}&index=1",
         item["id"].as_str().unwrap(),
         item["version"].as_str().unwrap(),
         queue.as_str().unwrap()

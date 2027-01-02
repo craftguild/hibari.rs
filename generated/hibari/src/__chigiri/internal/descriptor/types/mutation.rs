@@ -388,6 +388,40 @@ pub(super) const TYPE_DESCRIPTOR_0001_FIELD_0007: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
+pub(super) const TYPE_DESCRIPTOR_0001_FIELD_0008_ARGUMENT_0000: ::chigiri::InputValueDescriptor =
+    ::chigiri::InputValueDescriptor {
+        name: "enabled",
+        description: None,
+        type_ref: "Boolean!",
+        type_descriptor: ::chigiri::TypeRefDescriptor::NonNull(
+            &::chigiri::TypeRefDescriptor::Named("Boolean"),
+        ),
+        default_value: None,
+        default_descriptor: None,
+        directives: ::chigiri::DescriptorList::empty(),
+        deprecation_reason: None,
+    };
+
+pub(super) const TYPE_DESCRIPTOR_0001_FIELD_0008_ARGUMENT_CHUNK_0000:
+    &[::chigiri::InputValueDescriptor] = &[super::TYPE_DESCRIPTOR_0001_FIELD_0008_ARGUMENT_0000];
+
+pub(super) const TYPE_DESCRIPTOR_0001_FIELD_0008_ARGUMENT_LIST_0000: ::chigiri::DescriptorList<
+    ::chigiri::InputValueDescriptor,
+> = ::chigiri::DescriptorList::new(&[super::TYPE_DESCRIPTOR_0001_FIELD_0008_ARGUMENT_CHUNK_0000]);
+
+pub(super) const TYPE_DESCRIPTOR_0001_FIELD_0008: ::chigiri::FieldDescriptor =
+    ::chigiri::FieldDescriptor {
+        name: "setStartImmediately",
+        description: None,
+        type_ref: "Boolean!",
+        type_descriptor: ::chigiri::TypeRefDescriptor::NonNull(
+            &::chigiri::TypeRefDescriptor::Named("Boolean"),
+        ),
+        arguments: super::TYPE_DESCRIPTOR_0001_FIELD_0008_ARGUMENT_LIST_0000,
+        directives: ::chigiri::DescriptorList::empty(),
+        deprecation_reason: None,
+    };
+
 pub(super) const TYPE_DESCRIPTOR_0001_FIELD_CHUNK_0000: &[::chigiri::FieldDescriptor] = &[
     super::TYPE_DESCRIPTOR_0001_FIELD_0000,
     super::TYPE_DESCRIPTOR_0001_FIELD_0001,
@@ -397,6 +431,7 @@ pub(super) const TYPE_DESCRIPTOR_0001_FIELD_CHUNK_0000: &[::chigiri::FieldDescri
     super::TYPE_DESCRIPTOR_0001_FIELD_0005,
     super::TYPE_DESCRIPTOR_0001_FIELD_0006,
     super::TYPE_DESCRIPTOR_0001_FIELD_0007,
+    super::TYPE_DESCRIPTOR_0001_FIELD_0008,
 ];
 
 pub(super) const TYPE_DESCRIPTOR_0001_FIELD_LIST_0000: ::chigiri::DescriptorList<

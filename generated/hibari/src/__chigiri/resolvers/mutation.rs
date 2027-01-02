@@ -48,6 +48,11 @@ pub struct MutationJumpToQueueEntryArgs {
     pub occurrence: ::chigiri::Id,
 }
 
+/// Coerced arguments passed to the `Mutation.setStartImmediately` resolver.
+pub struct MutationSetStartImmediatelyArgs {
+    pub enabled: bool,
+}
+
 /// Contract for resolving every field of the GraphQL object `Mutation`.
 pub trait MutationResolver<C, T, E>: ::std::marker::Send + ::std::marker::Sync + 'static
 where
@@ -109,4 +114,9 @@ where
     ) -> impl ::std::future::Future<Output = ::std::result::Result<T::Playback, E>>
     + ::std::marker::Send
     + 'a;
+    fn set_start_immediately<'a>(
+        &'a self,
+        ctx: ::chigiri::FieldContext<'a, C>,
+        args: super::MutationSetStartImmediatelyArgs,
+    ) -> impl ::std::future::Future<Output = ::std::result::Result<bool, E>> + ::std::marker::Send + 'a;
 }

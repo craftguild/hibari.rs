@@ -27,13 +27,13 @@
   "provenance": {
     "manifest_label": "chigiri.toml",
     "manifest_sha256": "9b426154fd40f5b39957fbb5bb352e6674c1306f53ca867fc3b4d2cf6f7f94f7",
-    "schema_sha256": "614c8735f6a2bbf091cd49b0745ac613c7e52129705e231831dfa8b403e72ec4",
+    "schema_sha256": "ad27dc575b106d3d1922e852ab6df1e2fb054a49f7cac133e957c5d6fae569d7",
     "binding_sha256": "45c8ff0c5974f886e130b97833005691c161e7b50dad410edf3102537a315e18",
     "sources": [
       {
         "path": "schema.graphql",
-        "bytes": 4379,
-        "sha256": "5d3dfa2ca0fb58ebb7638c5b55ace39174efa9ad8552f039155e6f97c36dbffd"
+        "bytes": 4459,
+        "sha256": "c0aa33f34952c59e2bf3b4583644ce4c20df1269b0fa0883332f9e3fc9b1f786"
       }
     ]
   },
@@ -55,8 +55,8 @@
     },
     {
       "path": "src/__chigiri/internal/bridge/dispatch.rs",
-      "bytes": 5002,
-      "sha256": "5f28b44f28fba9247513ae4b5ec8bbf86693bf571a02af18357e242c6039b386"
+      "bytes": 5000,
+      "sha256": "51b606ff2daacfe60ccfa882ec32294e10e37f567b3164e7121c43f295f106c8"
     },
     {
       "path": "src/__chigiri/internal/bridge/objects/dlna_endpoint.rs",
@@ -80,8 +80,8 @@
     },
     {
       "path": "src/__chigiri/internal/bridge/objects/mutation.rs",
-      "bytes": 22139,
-      "sha256": "21aa359c89827ef639b95b1dda0ed84cd547b05ccf13b6a0ecd9ac537082abe7"
+      "bytes": 24335,
+      "sha256": "cba72df72b08e19affc8ba7bc71a4259786e822110a722574e9e0f0e8abc574d"
     },
     {
       "path": "src/__chigiri/internal/bridge/objects/navigation_node.rs",
@@ -135,8 +135,8 @@
     },
     {
       "path": "src/__chigiri/internal/bridge/objects/status.rs",
-      "bytes": 19043,
-      "sha256": "4000b90995ef9807a27ccef6211826847daa239a5a8430bb4f451d2235699e95"
+      "bytes": 20833,
+      "sha256": "7700a57d9b39eceabc4f567d3468dbd9747502462074754bc1326927056f0ae2"
     },
     {
       "path": "src/__chigiri/internal/bridge/objects/track_information.rs",
@@ -320,8 +320,8 @@
     },
     {
       "path": "src/__chigiri/internal/descriptor/schema.rs",
-      "bytes": 2371,
-      "sha256": "8522f14aa186a4d9366a99b3fe9ccf74b226489fb728be924ced303804213bab"
+      "bytes": 2372,
+      "sha256": "db086553182d601d13a6b86b2a3561ac27ecddebd7f76f42ead223cf2ddb3fe2"
     },
     {
       "path": "src/__chigiri/internal/descriptor/types/attempt_input.rs",
@@ -390,8 +390,8 @@
     },
     {
       "path": "src/__chigiri/internal/descriptor/types/mutation.rs",
-      "bytes": 16778,
-      "sha256": "d4c301cf15c704e5bb60a46d5dec6530ba5785e6181ff24e34d2c0558efd5931"
+      "bytes": 18257,
+      "sha256": "ebba04517ab2794211de2ae98c0e94337763b4185bc2497a6398be4b3e0587ef"
     },
     {
       "path": "src/__chigiri/internal/descriptor/types/navigation_node.rs",
@@ -470,8 +470,8 @@
     },
     {
       "path": "src/__chigiri/internal/descriptor/types/status.rs",
-      "bytes": 6108,
-      "sha256": "92a1a88fa3377cb9209914e99b31c0c9e5f309c4bc11c1e28b1f008fed0a5638"
+      "bytes": 6644,
+      "sha256": "f8df11503888f2e2eb87e95b81e818bf9e4bac51f18f8e31c809be3d5c5bb9d2"
     },
     {
       "path": "src/__chigiri/internal/descriptor/types/subscription.rs",
@@ -595,8 +595,8 @@
     },
     {
       "path": "src/__chigiri/mod.rs",
-      "bytes": 1348,
-      "sha256": "b056b296170c6ea9c2a263d92c7428fa220b9e088367b49a890b2052349c31b9"
+      "bytes": 1347,
+      "sha256": "0e0caa01363001e894be20763f7102fdd2546f1db32bd5dc975fd8171012e20b"
     },
     {
       "path": "src/__chigiri/modules.rs",
@@ -605,8 +605,8 @@
     },
     {
       "path": "src/__chigiri/resolvers/mutation.rs",
-      "bytes": 3883,
-      "sha256": "a6c7152517eb6b571b6c075796318f7cb6d25dd2b2c6609a8c815d669291fbdf"
+      "bytes": 4287,
+      "sha256": "eb6160aacecbed6f2d3494a806982d535e4d458e51485bb95037794e84b4a63e"
     },
     {
       "path": "src/__chigiri/resolvers/objects/dlna_endpoint.rs",
@@ -675,8 +675,8 @@
     },
     {
       "path": "src/__chigiri/resolvers/objects/status.rs",
-      "bytes": 2608,
-      "sha256": "a98f46c1194723f96f0b72b05294420accb218ef97ff468009971a4c805733a7"
+      "bytes": 2837,
+      "sha256": "40e4d31bcd3b012ec680b970bb37392ee7bdb886d5422371f647792532006ca4"
     },
     {
       "path": "src/__chigiri/resolvers/objects/track_information.rs",

@@ -19,7 +19,7 @@ pub struct Entry {
 impl Entry {
     pub fn url(&self) -> String {
         format!(
-            "/media/{}/{}/{}",
+            "/player/media/{}/{}/{}",
             self.item.id, self.item.version, self.encoding
         )
     }

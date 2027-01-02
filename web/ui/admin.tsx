@@ -1,7 +1,8 @@
 import { AudioLines, Database, Link2, MonitorPlay, Network, Settings2, type LucideIcon } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Status } from "../catalog";
 import { itemCount, size } from "../format";
+import { api } from "../graphql";
 import { Dialog } from "./dialog";
 import type { Player } from "../player.js";
 import { PlaybackSettings } from "./playback-settings";
@@ -75,6 +76,7 @@ function AdminDetails({ status }: { status: Status }) {
       </Section>
       <Section icon={Link2} title="Playlist">
         <EndpointUrls endpoints={status.dlnaEndpoints} field="playlist" />
+        <PlaylistDelivery enabled={status.startImmediately} />
       </Section>
       <Section icon={MonitorPlay} title="Browser sessions">
         <ul id="sessions" className="divide-y divide-slate-100">
@@ -110,6 +112,34 @@ function AdminDetails({ status }: { status: Status }) {
   );
 }
 
+function PlaylistDelivery({ enabled }: { enabled: boolean }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function change(next: boolean) {
+    setPending(true);
+    setError("");
+    try {
+      await api.SetStartImmediately({ enabled: next });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not save playlist settings.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 space-y-1">
+      <label className="flex items-center gap-2 font-medium">
+        <input type="checkbox" className="accent-violet-600" checked={enabled} disabled={pending}
+          aria-describedby="playlist-delivery" onChange={event => void change(event.currentTarget.checked)} />
+        Start playback immediately
+      </label>
+      <p id="playlist-delivery" className="text-slate-600">DLNA and playlist clients can start playing while audio converts. Seeking is unavailable for converted audio in this mode.</p>
+      {error && <p className="text-amber-900" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 function EndpointUrls({ endpoints, field }: {
   endpoints: Status["dlnaEndpoints"];

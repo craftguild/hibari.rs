@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { join } from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { graphql, operation, startLibrary, stopLibraries, wave } from './library.js';
 
 test.afterAll(stopLibraries);
@@ -17,6 +17,26 @@ async function choose(dialog, name) {
   await choice.click();
   await expect(choice).toBeChecked();
 }
+
+test('saves the shared playlist setting and reports a failed write', async ({ page }) => {
+  const { url, home } = await startLibrary('mp3', 1);
+  await page.goto(url);
+  const checkbox = (await admin(page)).getByRole('checkbox', { name: 'Start playback immediately' });
+  await expect(checkbox).not.toBeChecked();
+
+  const settings = join(home, '.config/hibari/delivery.toml');
+  mkdirSync(settings);
+  await checkbox.click();
+  await expect(page.getByRole('alert')).toHaveText('Could not save playlist settings.');
+  await expect(checkbox).not.toBeChecked();
+  rmdirSync(settings);
+
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.reload();
+  await expect((await admin(page)).getByRole('checkbox', { name: 'Start playback immediately' })).toBeChecked();
+});
 
 test('applies the selected bitrate and keeps existing tabs independent', async ({ page, context }) => {
   const { url } = await startLibrary('mp3', 2, 20);

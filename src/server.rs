@@ -10,6 +10,8 @@ use axum::{Router, middleware, routing::get};
 use std::{sync::Arc, time::Duration};
 use tokio::net::UnixListener;
 
+mod delivery;
+
 #[derive(Clone)]
 pub struct App {
     pub catalog: Catalog,
@@ -18,6 +20,7 @@ pub struct App {
     pub status: scan::Status,
     pub peers: http::Peers,
     pub events: dlna::events::Events,
+    pub(crate) delivery: Arc<delivery::Settings>,
     pub(crate) addresses: dlna::addresses::Addresses,
     pub updates: tokio::sync::watch::Receiver<u64>,
 }
@@ -53,6 +56,7 @@ pub async fn serve(config: Config) -> Result<()> {
         status: scan::Status::new(changes.clone()),
         peers: http::Peers::new(changes.clone()),
         events: Default::default(),
+        delivery: Arc::new(delivery::Settings::load(&config.home, changes.clone())),
         addresses,
         config: Arc::new(config),
     };
@@ -61,11 +65,15 @@ pub async fn serve(config: Config) -> Result<()> {
         .route_service("/graphql", chigiri_axum::service(endpoint.clone())?)
         .route("/library.m3u", get(dlna::playlist))
         .route("/cover/{id}/{version}", get(http::cover))
-        .route("/media/{id}/{version}/{profile}", get(http::browser_media))
+        .route("/media/{id}/{version}/{profile}", get(http::external_media))
+        .route(
+            "/player/media/{id}/{version}/{profile}",
+            get(http::browser_media),
+        )
         .layer(middleware::from_fn(http::access::internal))
         .with_state(state.clone());
     let public = dlna::routes()
-        .route("/media/{id}/{version}/{profile}", get(http::dlna_media))
+        .route("/media/{id}/{version}/{profile}", get(http::external_media))
         .layer(middleware::from_fn(http::access::external))
         .with_state(state.clone());
     for addr in listeners {

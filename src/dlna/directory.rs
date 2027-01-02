@@ -2,6 +2,7 @@ use super::{escaped, features};
 use crate::{
     catalog::{Item, Snapshot},
     config::Profile,
+    http::external_seekable,
     playback::Media,
     server::App,
 };
@@ -171,7 +172,13 @@ pub fn playlist(app: &App) -> String {
     list
 }
 
-fn resource(app: &App, base: &str, item: &Item, profile: Profile) -> String {
+fn resource(
+    app: &App,
+    base: &str,
+    item: &Item,
+    profile: Profile,
+    start_immediately: bool,
+) -> String {
     let media = Media::new(item, profile);
     let size = app.playback.cache.length(media);
     let length = size
@@ -190,7 +197,7 @@ fn resource(app: &App, base: &str, item: &Item, profile: Profile) -> String {
         String::new()
     };
     let mime = media.mime();
-    let features = features(profile, true);
+    let features = features(profile, external_seekable(start_immediately, media));
     format!(
         r#"<res protocolInfo="http-get:*:{mime}:{features}"{length}{duration}>{}/{}</res>"#,
         base,
@@ -198,7 +205,7 @@ fn resource(app: &App, base: &str, item: &Item, profile: Profile) -> String {
     )
 }
 
-fn track(app: &App, base: &str, parent: &str, item: &Item) -> String {
+fn track(app: &App, base: &str, parent: &str, item: &Item, start_immediately: bool) -> String {
     let class = if item.video.is_empty() {
         "object.item.audioItem.musicTrack"
     } else {
@@ -206,7 +213,7 @@ fn track(app: &App, base: &str, parent: &str, item: &Item) -> String {
     };
     let resources = profiles(item, app.config.audio)
         .into_iter()
-        .map(|profile| resource(app, base, item, profile))
+        .map(|profile| resource(app, base, item, profile, start_immediately))
         .collect::<String>();
     format!(
         r#"<item id="{}" parentID="{}" restricted="1"><dc:title>{}</dc:title><upnp:class>{class}</upnp:class><upnp:artist>{}</upnp:artist><upnp:album>{}</upnp:album>{resources}</item>"#,
@@ -237,12 +244,13 @@ pub fn browse<'a>(
         return Err(709);
     }
     let tree = Tree::new(app, library);
+    let start_immediately = app.delivery.start_immediately();
     let (total, page) = if metadata {
         let xml = if let Some(folder) = tree.folders.get(id) {
             folder.metadata(id)
         } else {
             let parent = tree.parents.get(id).ok_or(701u16)?;
-            track(app, base, parent, &library.items[id])
+            track(app, base, parent, &library.items[id], start_immediately)
         };
         (1, vec![xml])
     } else {
@@ -283,7 +291,7 @@ pub fn browse<'a>(
             .take(if count == 0 { total } else { count })
             .map(|(_, _, child)| match tree.folders.get(child) {
                 Some(folder) => folder.metadata(child),
-                None => track(app, base, id, &library.items[child]),
+                None => track(app, base, id, &library.items[child], start_immediately),
             })
             .collect::<Vec<_>>();
         (total, page)

@@ -46,8 +46,8 @@ pub(super) static GENERATED_SCHEMA_DESCRIPTOR: ::chigiri::SchemaDescriptor =
     ::chigiri::SchemaDescriptor {
         abi_version: ::chigiri::GENERATED_ABI_VERSION,
         schema_digest: ::chigiri::SchemaDigest::from_bytes([
-            97, 76, 135, 53, 246, 162, 187, 240, 145, 205, 73, 176, 116, 90, 198, 19, 199, 229, 33,
-            41, 112, 94, 35, 24, 49, 223, 168, 180, 3, 231, 46, 196,
+            173, 39, 220, 87, 91, 16, 109, 61, 25, 34, 232, 82, 171, 109, 241, 226, 251, 5, 74, 73,
+            247, 202, 193, 51, 233, 87, 197, 214, 250, 229, 105, 215,
         ]),
         description: None,
         schema_directives: ::chigiri::DescriptorList::empty(),

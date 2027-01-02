@@ -21,13 +21,7 @@ pub struct Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
-        for child in &mut self.processes {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        for reader in self.readers.drain(..) {
-            reader.join().unwrap();
-        }
+        self.stop();
     }
 }
 
@@ -77,13 +71,33 @@ impl Server {
             ),
         )
         .unwrap();
-        server.dlna = server
+        server.launch_services(binary);
+        server
+    }
+
+    #[allow(dead_code)]
+    pub fn restart(&mut self, binary: &Path) {
+        self.stop();
+        self.launch_services(binary);
+    }
+
+    fn launch_services(&mut self, binary: &Path) {
+        self.dlna = self
             .launch(binary, "server", "device_url")
             .strip_suffix("/device.xml")
             .unwrap()
             .to_owned();
-        server.ui = server.launch(binary, "ui", "url");
-        server
+        self.ui = self.launch(binary, "ui", "url");
+    }
+
+    fn stop(&mut self) {
+        for mut child in self.processes.drain(..) {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        for reader in self.readers.drain(..) {
+            reader.join().unwrap();
+        }
     }
 
     fn launch(&mut self, binary: &Path, command: &'static str, field: &'static str) -> String {

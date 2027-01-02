@@ -33,12 +33,17 @@ query Artists($page: Int!) {
 query Status {
   status {
     revision defaultProfile count bytes
+    startImmediately
     dlnaEndpoints { interface address device playlist }
     sources { root state count }
     sessions { session title state buffered limit prepared index count firstMs skipMs stalls stallMs }
     peers { name address role active }
     traffic { dlnaFirstMs }
   }
+}
+
+mutation SetStartImmediately($enabled: Boolean!) {
+  setStartImmediately(enabled: $enabled)
 }
 
 query Playback($session: ID!, $queue: ID!) {

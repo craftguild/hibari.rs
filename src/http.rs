@@ -171,6 +171,15 @@ pub async fn cover(
 
 type Resource = (String, String, String);
 
+enum Client {
+    Browser(Slice),
+    External(Option<SocketAddr>),
+}
+
+pub(crate) fn external_seekable(start_immediately: bool, media: playback::Media<'_>) -> bool {
+    !start_immediately || media.direct_size().is_some()
+}
+
 #[derive(Default, Deserialize)]
 pub struct Slice {
     #[serde(default)]
@@ -191,28 +200,32 @@ pub async fn browser_media(
     method: Method,
     headers: HeaderMap,
 ) -> Response {
-    media(&app, resource, method, headers, slice, None, request.0).await
-}
-
-pub async fn dlna_media(
-    State(app): State<App>,
-    Extension(request): Extension<access::RequestId>,
-    Path(resource): Path<Resource>,
-    ConnectInfo(connection): ConnectInfo<crate::net::TcpConnection>,
-    method: Method,
-    headers: HeaderMap,
-) -> Response {
-    let addr = connection.peer;
     media(
         &app,
         resource,
         method,
         headers,
-        Slice {
-            seekable: true,
-            ..Default::default()
-        },
-        Some(addr),
+        Client::Browser(slice),
+        request.0,
+    )
+    .await
+}
+
+pub async fn external_media(
+    State(app): State<App>,
+    Extension(request): Extension<access::RequestId>,
+    Path(resource): Path<Resource>,
+    connection: Option<Extension<ConnectInfo<crate::net::TcpConnection>>>,
+    method: Method,
+    headers: HeaderMap,
+) -> Response {
+    let remote = connection.map(|Extension(ConnectInfo(connection))| connection.peer);
+    media(
+        &app,
+        resource,
+        method,
+        headers,
+        Client::External(remote),
         request.0,
     )
     .await
@@ -223,8 +236,7 @@ async fn media(
     (id, version, profile): Resource,
     method: Method,
     headers: HeaderMap,
-    slice: Slice,
-    remote: Option<SocketAddr>,
+    client: Client,
     request_id: Uuid,
 ) -> Response {
     let library = app.catalog.snapshot();
@@ -242,11 +254,28 @@ async fn media(
     if !media.available() {
         return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
     }
-    if remote.is_some() && !media.advertised(app.config.audio) {
-        return StatusCode::NOT_FOUND.into_response();
-    }
+    let external = matches!(client, Client::External(_));
+    let (slice, remote) = match client {
+        Client::Browser(slice) => (slice, None),
+        Client::External(remote) => {
+            if !media.advertised(app.config.audio) {
+                return StatusCode::NOT_FOUND.into_response();
+            }
+            let seekable = external_seekable(app.delivery.start_immediately(), media);
+            (
+                Slice {
+                    seekable,
+                    ..Slice::default()
+                },
+                remote,
+            )
+        }
+    };
+    let immediate = external && !slice.seekable;
     let capacity = app.config.buffer_bytes();
-    let header = headers.get(header::RANGE).filter(|_| method == Method::GET);
+    let header = headers
+        .get(header::RANGE)
+        .filter(|_| method == Method::GET && !immediate);
     let mut delivery = playback::traffic::Delivery::new(
         app.playback.cache.traffic.clone(),
         id,
@@ -276,7 +305,7 @@ async fn media(
         lease,
     } = transfer;
     let (start, limit) = (bytes.start, bytes.end);
-    let seekable = slice.seekable || size.is_some();
+    let seekable = !immediate && (slice.seekable || size.is_some());
     let mut response = Response::builder()
         .status(if partial {
             StatusCode::PARTIAL_CONTENT
@@ -289,7 +318,12 @@ async fn media(
             "contentFeatures.dlna.org",
             crate::dlna::features(encoding.profile(), seekable),
         );
-    if seekable || partial {
+    if external {
+        response = response.header(header::CACHE_CONTROL, "no-store");
+    }
+    if immediate {
+        response = response.header(header::ACCEPT_RANGES, "none");
+    } else if seekable || partial {
         response = response.header(header::ACCEPT_RANGES, "bytes");
     }
     if size.is_some() || partial {

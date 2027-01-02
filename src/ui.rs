@@ -95,6 +95,7 @@ pub async fn serve(config: Config) -> Result<()> {
         .route("/library.m3u", get(proxy))
         .route("/cover/{id}/{version}", get(proxy))
         .route("/media/{id}/{version}/{profile}", get(proxy))
+        .route("/player/media/{id}/{version}/{profile}", get(proxy))
         .layer(middleware::from_fn(access::external))
         .with_state(relay);
     for addr in addresses {
@@ -177,6 +178,8 @@ async fn proxy(
         header::CONTENT_LENGTH,
         header::ACCEPT_RANGES,
         header::X_CONTENT_TYPE_OPTIONS,
+        header::HeaderName::from_static("contentfeatures.dlna.org"),
+        header::HeaderName::from_static("transfermode.dlna.org"),
     ] {
         if let Some(value) = upstream.headers().get(&key) {
             response = response.header(key, value);

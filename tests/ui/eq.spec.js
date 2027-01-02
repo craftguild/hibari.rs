@@ -65,7 +65,7 @@ for (const profile of ['mp3', 'opus', 'original']) {
     const streams = [];
     page.on('request', request => {
       const { pathname, searchParams } = new URL(request.url());
-      if ((pathname === '/graphql' && request.postDataJSON()?.query.includes('mutation OpenQueue')) || (pathname.startsWith('/media/') && !searchParams.has('session'))) {
+      if ((pathname === '/graphql' && request.postDataJSON()?.query.includes('mutation OpenQueue')) || (pathname.startsWith('/player/media/') && !searchParams.has('session'))) {
         streams.push(pathname);
       }
     });

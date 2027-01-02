@@ -315,6 +315,40 @@ where
     })
 }
 
+pub(super) fn __chigiri_resolve_0014_0009<'a, C, T, R, E>(
+    __chigiri_resolver: &'a R,
+    __chigiri_mapper: &'a (
+            dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
+                + ::std::marker::Send
+                + ::std::marker::Sync
+        ),
+    __chigiri_context: ::chigiri::FieldContext<'a, C>,
+    __chigiri_parent: ::std::option::Option<&'a ::chigiri::__private::ResolvedObject>,
+    __chigiri_arguments: ::chigiri::__private::ArgumentValues,
+) -> ::chigiri::__private::BoxFuture<'a, ::chigiri::FieldResult<::chigiri::__private::ResolvedValue>>
+where
+    C: ::std::marker::Send + ::std::marker::Sync + 'static,
+    T: super::SchemaTypes,
+    R: super::StatusResolver<C, T, E>,
+    E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
+{
+    ::std::boxed::Box::pin(async move {
+        let mut __chigiri_values = __chigiri_arguments.into_values();
+        ::chigiri::__private::finish_arguments(&mut __chigiri_values)?;
+        let __chigiri_typed_parent =
+            ::chigiri::__private::required_parent::<T::Status>(__chigiri_parent, "Status")?;
+        let __chigiri_ctx = __chigiri_context;
+        let __chigiri_output = <R as super::StatusResolver<C, T, E>>::start_immediately(
+            __chigiri_resolver,
+            __chigiri_ctx,
+            __chigiri_typed_parent,
+        )
+        .await
+        .map_err(__chigiri_mapper)?;
+        ::chigiri::__private::output_leaf(__chigiri_output)
+    })
+}
+
 pub(super) fn __chigiri_route_0014_0000<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
@@ -413,6 +447,15 @@ where
         }
         "traffic" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0008(
+                __chigiri_resolver,
+                __chigiri_mapper,
+                __chigiri_context,
+                __chigiri_parent,
+                __chigiri_arguments,
+            ))
+        }
+        "startImmediately" => {
+            ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0014_0009(
                 __chigiri_resolver,
                 __chigiri_mapper,
                 __chigiri_context,

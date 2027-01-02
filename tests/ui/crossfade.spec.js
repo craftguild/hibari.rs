@@ -242,7 +242,7 @@ async function originalMp3Library(seconds, bitrate, titles) {
   const { url, home } = await startLibrary('original', 1, seconds, 0.04, 256);
   const { library } = await graphql(url, '{ library(input:{page:0,search:"",musicOnly:false}) { items {id version} } }');
   const { id, version } = library.items[0];
-  const response = await fetch(`${url}/media/${id}/${version}/mp3-cbr-${bitrate}`);
+  const response = await fetch(`${url}/player/media/${id}/${version}/mp3-cbr-${bitrate}`);
   const track = Buffer.from(await response.arrayBuffer());
   for (const title of titles) writeFileSync(join(home, 'Music', title + '.mp3'), track);
   return { url, size: track.length };

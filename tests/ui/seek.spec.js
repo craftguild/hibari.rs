@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { startLibrary, stopLibraries, operation } from './library.js';
+import { graphql, startLibrary, stopLibraries, operation } from './library.js';
 
 test.use({ serviceWorkers: 'block' });
 let url;
 test.beforeAll(async () => {
   ({ url } = await startLibrary('mp3', 2, [180, 20]));
+  await graphql(url, 'mutation { setStartImmediately(enabled: true) }');
 });
 test.afterAll(stopLibraries);
 
@@ -61,7 +62,7 @@ for (const skip of [false, true]) {
     const slider = page.locator('#seek');
     const gate = Promise.withResolvers();
     const request = Promise.withResolvers();
-    await page.route('**/media/**?seekable=true', async route => {
+    await page.route('**/player/media/**?seekable=true', async route => {
       request.resolve();
       await gate.promise;
       if (skip) await route.abort();

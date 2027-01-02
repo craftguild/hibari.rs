@@ -43,6 +43,7 @@ impl SchemaTypes for Types {
 }
 
 struct Status {
+    start_immediately: bool,
     dlna_endpoints: Vec<crate::dlna::addresses::Endpoint>,
     revision: i64,
     default_profile: String,
@@ -153,6 +154,7 @@ impl QueryResolver<(), Types, FieldError> for Fields {
         let app = &self.0;
         let library = app.catalog.snapshot();
         Ok(Status {
+            start_immediately: app.delivery.start_immediately(),
             dlna_endpoints: app.addresses.endpoints(),
             revision: library.revision,
             default_profile: Encoding::from(app.config.audio).to_string(),
@@ -215,6 +217,18 @@ impl QueryResolver<(), Types, FieldError> for Fields {
 }
 
 impl MutationResolver<(), Types, FieldError> for Fields {
+    async fn set_start_immediately<'a>(
+        &'a self,
+        _: FieldContext<'a, ()>,
+        args: MutationSetStartImmediatelyArgs,
+    ) -> Result<bool> {
+        self.0.delivery.clone().set_start_immediately(args.enabled).await.map_err(|error| {
+            crate::logging::record!(WARN, Service, "delivery_settings_save_failed", reason=%error, "Could not save delivery settings");
+            FieldError::public("Could not save playlist settings.").code("SETTINGS_UNAVAILABLE")
+        })?;
+        Ok(args.enabled)
+    }
+
     async fn open_queue<'a>(
         &'a self,
         _: FieldContext<'a, ()>,

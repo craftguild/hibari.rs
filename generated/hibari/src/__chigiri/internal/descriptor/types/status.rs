@@ -126,6 +126,19 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0008: ::chigiri::FieldDescriptor =
         deprecation_reason: None,
     };
 
+pub(super) const TYPE_DESCRIPTOR_0028_FIELD_0009: ::chigiri::FieldDescriptor =
+    ::chigiri::FieldDescriptor {
+        name: "startImmediately",
+        description: None,
+        type_ref: "Boolean!",
+        type_descriptor: ::chigiri::TypeRefDescriptor::NonNull(
+            &::chigiri::TypeRefDescriptor::Named("Boolean"),
+        ),
+        arguments: ::chigiri::DescriptorList::empty(),
+        directives: ::chigiri::DescriptorList::empty(),
+        deprecation_reason: None,
+    };
+
 pub(super) const TYPE_DESCRIPTOR_0028_FIELD_CHUNK_0000: &[::chigiri::FieldDescriptor] = &[
     super::TYPE_DESCRIPTOR_0028_FIELD_0000,
     super::TYPE_DESCRIPTOR_0028_FIELD_0001,
@@ -136,6 +149,7 @@ pub(super) const TYPE_DESCRIPTOR_0028_FIELD_CHUNK_0000: &[::chigiri::FieldDescri
     super::TYPE_DESCRIPTOR_0028_FIELD_0006,
     super::TYPE_DESCRIPTOR_0028_FIELD_0007,
     super::TYPE_DESCRIPTOR_0028_FIELD_0008,
+    super::TYPE_DESCRIPTOR_0028_FIELD_0009,
 ];
 
 pub(super) const TYPE_DESCRIPTOR_0028_FIELD_LIST_0000: ::chigiri::DescriptorList<

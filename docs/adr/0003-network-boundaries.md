@@ -48,6 +48,10 @@ Relay GraphQL subscriptions over the same Unix socket using the graphql-transpor
 Require a matching browser origin on upgrades and check the forwarded HTTPS scheme for a reverse proxy.
 
 Serve a read-only M3U playlist at `/library.m3u` on both listeners for clients that open a URL directly. Use the first DLNA resource for each catalog item and resolve media links relative to the playlist URL. This keeps each stream on the origin selected by the client.
+Serve DLNA and playlist media under `/media/` and browser queue media under `/player/media/` on the private UI.
+The Admin Playlist setting controls DLNA and M3U on both listeners and persists in `delivery.toml` in the Hibari configuration directory.
+With the setting off, convert the full track before serving ranges that need an exact size. Requests without a range can stream during conversion.
+With the setting on, stream converted audio from the beginning for every request and advertise that byte seeking is unavailable. Direct delivery of original files continues to support ranges.
 
 Record each HTTP request once at the public-facing listener that accepted it.
 Generate a fresh `request_id` there and discard any client-supplied `x-hibari-request-id` header.

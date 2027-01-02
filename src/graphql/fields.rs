@@ -124,6 +124,7 @@ fields!(UpdatesResolver, (i64, u64), updates, {
 });
 
 fields!(StatusResolver, Status, status, {
+    start_immediately: bool => status.start_immediately,
     revision: String => status.revision.to_string(),
     default_profile: String => status.default_profile.clone(),
     dlna_endpoints: Vec<crate::dlna::addresses::Endpoint> => status.dlna_endpoints.clone(),

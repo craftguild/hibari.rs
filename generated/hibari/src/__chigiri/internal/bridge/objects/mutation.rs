@@ -388,6 +388,50 @@ where
     })
 }
 
+pub(super) fn __chigiri_resolve_0001_0008<'a, C, T, R, E>(
+    __chigiri_resolver: &'a R,
+    __chigiri_mapper: &'a (
+            dyn ::std::ops::Fn(E) -> ::chigiri::FieldError
+                + ::std::marker::Send
+                + ::std::marker::Sync
+        ),
+    __chigiri_context: ::chigiri::FieldContext<'a, C>,
+    __chigiri_parent: ::std::option::Option<&'a ::chigiri::__private::ResolvedObject>,
+    __chigiri_arguments: ::chigiri::__private::ArgumentValues,
+) -> ::chigiri::__private::BoxFuture<'a, ::chigiri::FieldResult<::chigiri::__private::ResolvedValue>>
+where
+    C: ::std::marker::Send + ::std::marker::Sync + 'static,
+    T: super::SchemaTypes,
+    R: super::MutationResolver<C, T, E>,
+    E: ::std::error::Error + ::std::marker::Send + ::std::marker::Sync + 'static,
+{
+    ::std::boxed::Box::pin(async move {
+        let mut __chigiri_values = __chigiri_arguments.into_values();
+        let __chigiri_argument_0000 = ::chigiri::__private::required_input(
+            ::chigiri::__private::next_argument(&mut __chigiri_values),
+            ::chigiri::__private::input_boolean,
+        )?;
+        ::chigiri::__private::finish_arguments(&mut __chigiri_values)?;
+        let __chigiri_args = super::MutationSetStartImmediatelyArgs {
+            enabled: __chigiri_argument_0000,
+        };
+        if __chigiri_parent.is_some() {
+            return Err(::chigiri::__private::invariant_error(
+                "root resolver received an unexpected parent value",
+            ));
+        }
+        let __chigiri_ctx = __chigiri_context;
+        let __chigiri_output = <R as super::MutationResolver<C, T, E>>::set_start_immediately(
+            __chigiri_resolver,
+            __chigiri_ctx,
+            __chigiri_args,
+        )
+        .await
+        .map_err(__chigiri_mapper)?;
+        ::chigiri::__private::output_leaf(__chigiri_output)
+    })
+}
+
 pub(super) fn __chigiri_route_0001_0000<'a, C, T, R, E>(
     __chigiri_resolver: &'a R,
     __chigiri_mapper: &'a (
@@ -477,6 +521,15 @@ where
         }
         "jumpToQueueEntry" => {
             ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0001_0007(
+                __chigiri_resolver,
+                __chigiri_mapper,
+                __chigiri_context,
+                __chigiri_parent,
+                __chigiri_arguments,
+            ))
+        }
+        "setStartImmediately" => {
+            ::chigiri::__private::DispatchAttempt::Matched(super::__chigiri_resolve_0001_0008(
                 __chigiri_resolver,
                 __chigiri_mapper,
                 __chigiri_context,

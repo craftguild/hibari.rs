@@ -1,4 +1,6 @@
 mod common;
+#[path = "common/delivery.rs"]
+mod delivery;
 #[path = "common/directory.rs"]
 mod directory;
 #[path = "common/logging.rs"]
@@ -524,6 +526,9 @@ async fn slow_skips_adjust_the_shared_plan_and_a_stall_cancels_pending_work() {
 #[tokio::test]
 async fn independent_renderer_windows_advance_and_release_on_close() {
     let server = Server::start(Path::new(env!("CARGO_BIN_EXE_hibari"))).await;
+    server
+        .graphql("mutation { setStartImmediately(enabled: true) }", json!({}))
+        .await;
     let client = reqwest::Client::new();
     let path = server.root.path().join("Music/0Long.avi");
     fs::copy("tests/fixtures/silent.avi", &path).unwrap();
@@ -588,7 +593,7 @@ async fn independent_renderer_windows_advance_and_release_on_close() {
     assert_eq!(traffic["traffic"]["delivered"], "0");
     let (id, queue) = &sessions[0];
     let prefix = format!(
-        "{}/media/{}/{}/original?session={id}&queue={queue}&index=0",
+        "{}/player/media/{}/{}/original?session={id}&queue={queue}&index=0",
         server.ui,
         video["id"].as_str().unwrap(),
         video["version"].as_str().unwrap()
@@ -789,7 +794,7 @@ async fn media_ranges_match_the_full_stream_on_both_listeners() {
                 // Exercise the UI before another request can establish the converted length.
                 let direct = output == "original";
                 let initial = client
-                    .get(format!("{}{path}", server.ui))
+                    .get(format!("{}/player{path}", server.ui))
                     .header("Range", "bytes=0-")
                     .send()
                     .await
@@ -811,8 +816,8 @@ async fn media_ranges_match_the_full_stream_on_both_listeners() {
                     .unwrap();
                 assert_eq!(initial, full);
                 let size = full.len();
-                for origin in [&server.ui, &server.dlna] {
-                    let url = format!("{origin}{path}");
+                for (origin, route) in [(&server.ui, "/player"), (&server.dlna, "")] {
+                    let url = format!("{origin}{route}{path}");
                     let stream = client
                         .get(&url)
                         .header("Range", "bytes=0-")
@@ -975,7 +980,7 @@ async fn converted_ranges_and_audio_extraction_work_through_the_ui() {
         .find(|item| item["video"] == "H.264")
         .unwrap();
     let path = format!(
-        "{}/media/{}/{}",
+        "{}/player/media/{}/{}",
         server.ui,
         video["id"].as_str().unwrap(),
         video["version"].as_str().unwrap()
@@ -1109,7 +1114,11 @@ async fn browser_profiles_are_validated_and_isolated_from_dlna() {
         item["version"].as_str().unwrap()
     );
     let client = reqwest::Client::new();
-    let media = |profile: &str| client.get(format!("{}{path}{profile}", server.ui)).send();
+    let media = |profile: &str| {
+        client
+            .get(format!("{}/player{path}{profile}", server.ui))
+            .send()
+    };
     for profile in [
         "mp3-cbr-65",
         "mp3-vbr-7",

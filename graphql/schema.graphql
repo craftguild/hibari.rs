@@ -17,6 +17,7 @@ type Mutation {
   enqueueGroup(input: QueueRef!, revision: String!, selection: LibraryInput!): Playback!
   removeFromQueue(input: QueueRef!, occurrence: ID!): Playback!
   jumpToQueueEntry(input: QueueRef!, occurrence: ID!): Playback!
+  setStartImmediately(enabled: Boolean!): Boolean!
 }
 
 type Subscription {
@@ -237,6 +238,7 @@ type Status {
   sessions: [Session!]!
   peers: [Peer!]!
   traffic: Traffic!
+  startImmediately: Boolean!
 }
 
 type DlnaEndpoint {

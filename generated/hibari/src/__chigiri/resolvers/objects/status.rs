@@ -70,4 +70,9 @@ where
     ) -> impl ::std::future::Future<Output = ::std::result::Result<T::Traffic, E>>
     + ::std::marker::Send
     + 'a;
+    fn start_immediately<'a>(
+        &'a self,
+        ctx: ::chigiri::FieldContext<'a, C>,
+        parent: &'a T::Status,
+    ) -> impl ::std::future::Future<Output = ::std::result::Result<bool, E>> + ::std::marker::Send + 'a;
 }
